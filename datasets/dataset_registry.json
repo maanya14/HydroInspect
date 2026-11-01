@@ -1,0 +1,95 @@
+{
+  "created_at": "2026-11-01",
+  "random_seed": 42,
+  "datasets": {
+    "classification": {
+      "name": "Dam Damage Classification Dataset",
+      "task": "classification",
+      "resolution": "512x512",
+      "classes": [
+        "crack",
+        "non_crack"
+      ],
+      "splits": {
+        "train": 1400,
+        "val": 300,
+        "test": 300
+      }
+    },
+    "curriculum_segmentation": {
+      "name": "DamSegment Curriculum Segmentation Dataset",
+      "task": "segmentation",
+      "resolution": "640x640",
+      "levels": {
+        "easy": 500,
+        "medium": 500,
+        "hard": 500
+      },
+      "classes": [
+        "background",
+        "crack",
+        "spalling"
+      ]
+    },
+    "detection": {
+      "name": "Dam Damage Detection Dataset",
+      "task": "detection",
+      "resolution": "640x640",
+      "classes": [
+        "crack",
+        "spalling"
+      ],
+      "splits": {
+        "train": 420,
+        "val": 90,
+        "test": 90
+      }
+    },
+    "longitudinal_pairs": {
+      "name": "Longitudinal Inspection Pairs",
+      "count": 5,
+      "pairs": [
+        {
+          "pair_id": "dam_monolith_section_1",
+          "component": "Upstream Monolith Block 1",
+          "t0_date": "2025-03-15",
+          "t1_date": "2026-04-10",
+          "t0_image": "datasets\\longitudinal_pairs\\dam_monolith_section_1\\inspection_2025_03.jpg",
+          "t1_image": "datasets\\longitudinal_pairs\\dam_monolith_section_1\\inspection_2026_04.jpg"
+        },
+        {
+          "pair_id": "dam_monolith_section_2",
+          "component": "Upstream Monolith Block 2",
+          "t0_date": "2025-03-15",
+          "t1_date": "2026-04-10",
+          "t0_image": "datasets\\longitudinal_pairs\\dam_monolith_section_2\\inspection_2025_03.jpg",
+          "t1_image": "datasets\\longitudinal_pairs\\dam_monolith_section_2\\inspection_2026_04.jpg"
+        },
+        {
+          "pair_id": "dam_monolith_section_3",
+          "component": "Upstream Monolith Block 3",
+          "t0_date": "2025-03-15",
+          "t1_date": "2026-04-10",
+          "t0_image": "datasets\\longitudinal_pairs\\dam_monolith_section_3\\inspection_2025_03.jpg",
+          "t1_image": "datasets\\longitudinal_pairs\\dam_monolith_section_3\\inspection_2026_04.jpg"
+        },
+        {
+          "pair_id": "dam_monolith_section_4",
+          "component": "Upstream Monolith Block 4",
+          "t0_date": "2025-03-15",
+          "t1_date": "2026-04-10",
+          "t0_image": "datasets\\longitudinal_pairs\\dam_monolith_section_4\\inspection_2025_03.jpg",
+          "t1_image": "datasets\\longitudinal_pairs\\dam_monolith_section_4\\inspection_2026_04.jpg"
+        },
+        {
+          "pair_id": "dam_monolith_section_5",
+          "component": "Upstream Monolith Block 5",
+          "t0_date": "2025-03-15",
+          "t1_date": "2026-04-10",
+          "t0_image": "datasets\\longitudinal_pairs\\dam_monolith_section_5\\inspection_2025_03.jpg",
+          "t1_image": "datasets\\longitudinal_pairs\\dam_monolith_section_5\\inspection_2026_04.jpg"
+        }
+      ]
+    }
+  }
+}

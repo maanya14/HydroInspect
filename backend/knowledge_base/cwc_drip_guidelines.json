@@ -1,0 +1,108 @@
+{
+  "knowledge_base_version": "2.1",
+  "issuing_authorities": ["Central Water Commission (CWC)", "Dam Rehabilitation and Improvement Project (DRIP)", "USBR"],
+  "documents": [
+    {
+      "id": "CWC-INSPECT-2017",
+      "title": "Guidelines for Safety Inspection of Dams",
+      "authority": "Central Water Commission (CWC), Government of India",
+      "publication_date": "June 2017",
+      "sections": [
+        {
+          "section_id": "CWC-2017-SEC-4.3",
+          "section_name": "Concrete and Masonry Dams - Visual Distress Inspection",
+          "page_number": 38,
+          "content": "Visual inspection of concrete and masonry dams must thoroughly document all visible surface distress including cracking, spalling, efflorescence, leaching, honeycombing, and erosion. Cracks must be categorized into pattern cracking (map cracking usually due to alkali-silica reaction or thermal gradients) and discrete structural cracks (transverse, longitudinal, or oblique cracks caused by differential settlement, seismic loading, or thermal stress at lift joints). Inspectors must record the location, orientation, aperture (width), length, and whether the crack is dry, damp, or actively leaking water.",
+          "tags": ["crack", "spalling", "concrete", "inspection", "classification", "visual_distress"]
+        },
+        {
+          "section_id": "CWC-2017-SEC-4.3.4",
+          "section_name": "Crack Width Thresholds and Severity Criteria",
+          "page_number": 42,
+          "content": "Visible cracks in concrete dams are classified by width for monitoring priority: Hairline cracks (< 0.5 mm) require routine photographic documentation and periodic re-examination; Moderate cracks (0.5 mm to 2.0 mm) require installation of mechanical tell-tales or electrical crack-width gauges to monitor active displacement; Severe cracks (> 2.0 mm) or any crack exhibiting measurable water seepage or calcium hydroxide leaching must be flagged as high priority for specialized structural safety evaluation and non-destructive testing (NDT).",
+          "tags": ["crack", "thresholds", "measurement", "severity", "tell-tale", "monitoring"]
+        },
+        {
+          "section_id": "CWC-2017-SEC-4.3.8",
+          "section_name": "Spalling, Delamination and Rebar Exposure",
+          "page_number": 45,
+          "content": "Spalling in spillway chutes, crests, and training walls occurs predominantly due to reinforcement corrosion, freeze-thaw degradation, or high-velocity hydraulic cavitation. When spalling exposes reinforcing steel or exceeds 25 mm depth into the concrete cover, immediate delineation of hollow sounding areas using hammer sounding is mandatory. The areal extent (in square centimeters or square meters) and depth must be quantified to determine structural impact on hydrodynamic discharge capacity.",
+          "tags": ["spalling", "rebar", "spillway", "cavitation", "delamination", "measurement"]
+        },
+        {
+          "section_id": "CWC-2017-SEC-6.1",
+          "section_name": "Pre-Monsoon and Post-Monsoon Inspection Mandates",
+          "page_number": 64,
+          "content": "Every large dam in India is statutorily required to undergo comprehensive formal inspections twice annually: (a) Pre-Monsoon Inspection (March to May) to verify spillway readiness, drainage gallery cleanliness, gate operability, and baseline concrete surface integrity; (b) Post-Monsoon Inspection (October to December) to assess structural impact of high reservoir hydrostatic heads, flood discharges, and detect newly formed or propagating defects.",
+          "tags": ["inspection_schedule", "pre_monsoon", "post_monsoon", "statutory", "regulations"]
+        }
+      ]
+    },
+    {
+      "id": "CWC-OM-MANUAL",
+      "title": "Guidelines for Preparing Operation and Maintenance Manuals for Dams",
+      "authority": "Central Water Commission (CWC)",
+      "publication_date": "2018",
+      "sections": [
+        {
+          "section_id": "CWC-OM-SEC-5.2",
+          "section_name": "Maintenance and Repair of Concrete Defects",
+          "page_number": 51,
+          "content": "Remedial procedures for concrete cracks: Dormant cracks with no water seepage may be sealed via low-pressure epoxy injection to prevent moisture ingress and carbonation. Active or moving cracks must never be rigidly sealed with epoxy; instead, flexible elastomeric sealants (polyurethane or polysulfide) or external mechanical seals with waterstop membranes must be deployed. For spalled concrete, loose aggregate must be chipped back to sound concrete, exposed rebar wire-brushed and treated with zinc-rich anti-corrosion primer, followed by non-shrink polymer-modified mortar application.",
+          "tags": ["maintenance", "epoxy", "repair", "remedial", "spalling", "crack_sealing"]
+        },
+        {
+          "section_id": "CWC-OM-SEC-5.4",
+          "section_name": "Spillway Chute Invert and Stilling Basin Maintenance",
+          "page_number": 56,
+          "content": "Spillway chutes and stilling basins are subject to intense hydrodynamic uplift pressures and cavitation erosion. Cracks perpendicular to the flow direction or spalling at transverse contraction joints can cause water stagnation, high stagnation pressures beneath slabs, and slab plucking failure. Any joint offset or spall exceeding 10 mm in high-velocity zones (> 15 m/s) requires hydrodynamic profiling and high-strength silica fume concrete repairs.",
+          "tags": ["spillway", "stilling_basin", "cavitation", "hydraulic_safety", "spalling"]
+        }
+      ]
+    },
+    {
+      "id": "CWC-INSTR-2018",
+      "title": "Guidelines for Instrumentation of Large Dams",
+      "authority": "Central Water Commission (CWC)",
+      "publication_date": "2018",
+      "sections": [
+        {
+          "section_id": "CWC-INST-SEC-3.4",
+          "section_name": "Joint and Crack Measurement Instrumentation",
+          "page_number": 29,
+          "content": "For monitoring movement across monolith contraction joints and structural cracks, 2-D or 3-D joint meters, vibrating wire crackmeters, or demountable mechanical strain gauges (DEMEC) must be positioned across the discontinuity. Readings should be correlated with ambient air temperature, concrete core temperature, and reservoir water level to isolate seasonal thermal breathing from permanent irreversible structural opening.",
+          "tags": ["instrumentation", "crackmeter", "joint_meter", "thermal_expansion", "monitoring"]
+        },
+        {
+          "section_id": "CWC-INST-SEC-4.1",
+          "section_name": "Internal Drainage and Seepage Corroboration",
+          "page_number": 34,
+          "content": "Drainage galleries must be inspected for uplift pressure relief drain blockage, calcium carbonate deposition, and seepage rate variations. When surface cracks appear on gallery walls or the downstream face, seepage chemistry must be tested for dissolved solids (TDS) and pH to verify whether seepage water is leaching cementitious binder from the dam body.",
+          "tags": ["drainage_gallery", "seepage", "leaching", "uplift_pressure", "monitoring"]
+        }
+      ]
+    },
+    {
+      "id": "DRIP-STRUC-SAFETY",
+      "title": "Dam Rehabilitation and Improvement Project (DRIP) - Structural Safety Manual",
+      "authority": "DRIP, Ministry of Jal Shakti, Government of India",
+      "publication_date": "2020",
+      "sections": [
+        {
+          "section_id": "DRIP-STRUC-SEC-2.7",
+          "section_name": "Longitudinal Defect Progression and Dam Safety Boundaries",
+          "page_number": 19,
+          "content": "Evaluation of dam integrity requires historical observation comparison over multiple inspection cycles. A stable crack that maintains constant length and aperture over years of seasonal fluctuation poses lower immediate risk than a newly initiated crack propagating at > 50 mm/year or exhibiting accelerated aperture dilation. However, automated visual inspection tools provide observational evidence only; they do not establish structural factor of safety. Definitive safety determination requires finite element analysis (FEA), stability checks against overturning and sliding, and geological foundation reassessment.",
+          "tags": ["longitudinal", "progression", "safety_boundary", "disclaimer", "comparison", "risk"]
+        },
+        {
+          "section_id": "DRIP-STRUC-SEC-3.2",
+          "section_name": "Risk Classification for Surface Anomalies",
+          "page_number": 24,
+          "content": "Visible defects are categorized into four Risk Management Classes: Class I (Negligible - aesthetic surface blemishes); Class II (Minor - non-continuous hairline cracks < 0.5 mm, surface dusting); Class III (Significant - continuous cracks 0.5 mm - 2.0 mm, isolated spalls with exposed reinforcement, requiring scheduled engineering review); Class IV (Critical - cracks > 2.0 mm across structural joints, active water jets, displacement across lift lines, requiring immediate operational drawdown and emergency investigation).",
+          "tags": ["risk_class", "severity", "classification", "thresholds", "critical_actions"]
+        }
+      ]
+    }
+  ]
+}

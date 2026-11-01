@@ -1,0 +1,178 @@
+# HydroInspect: AI-Powered Infrastructure Inspection & Decision-Support Platform for Hydropower Assets
+
+**Academic Alignment:** Major Project (Semester 7: 4 Credits | Semester 8: 8 Credits)  
+**Full Title:** An Integrated AI Platform for Concrete Dam Visible Distress Detection, Longitudinal Progression Tracking, Regulatory RAG Guidance, and Agentic Decision Support  
+**Domain Standards:** Central Water Commission (CWC) Guidelines for Safety Inspection of Dams (June 2017) & DRIP Structural Safety Manual  
+
+---
+
+## 1. System Architecture Overview
+
+```mermaid
+graph TD
+    subgraph Client [Frontend UI: React 19 + TypeScript + Tailwind CSS]
+        UI1[Overview Dashboard]
+        UI2[Asset & Component Management]
+        UI3[AI Vision Inspection & Studio]
+        UI4[Longitudinal SIFT Comparison]
+        UI5[RAG Technical Assistant]
+        UI6[Agentic Inspection Copilot]
+        UI7[Audit-Ready PDF Reports]
+        UI8[Research & Model Benchmarks]
+    end
+
+    subgraph Server [Backend: FastAPI + Python 3.10]
+        API[REST API Gateway]
+        Auth[JWT & RBAC Security]
+        CV[Multi-Stage CV Engine<br/>PyTorch / MobileNet / ResNet / HybridCrackTrNet]
+        Geom[Morphological Defect Quantifier]
+        Reg[SIFT/ORB Registration Engine]
+        RAG[Hybrid BM25 + Vector Semantic RAG]
+        Agent[ReAct Copilot: 8 Deterministic Tools]
+        PDF[ReportLab 4.5.1 PDF Compiler]
+    end
+
+    subgraph Storage [Persistence & Ingestion Layer]
+        DB[(Relational DB: SQLite / PostgreSQL)]
+        KB[(CWC / DRIP Guidelines JSON & Chunks)]
+        DS[(Stratified Datasets & Pretrained Checkpoints)]
+        FS[Uploads & Generated PDF Store]
+    end
+
+    Client <-->|REST APIs / Static Assets| API
+    API --> Auth
+    API --> CV
+    API --> Geom
+    API --> Reg
+    API --> RAG
+    API --> Agent
+    API --> PDF
+    CV --> DB
+    Geom --> DB
+    Reg --> DB
+    RAG --> KB
+    Agent --> DB
+    PDF --> FS
+```
+
+---
+
+## 2. The 4 Core Architectural Pillars
+
+### Pillar 1: Multi-Stage Computer Vision & Geometric Quantification
+- **Defect Classification:** ImageNet-pretrained MobileNetV3 and ResNet18 fine-tuned on 2,000 dam classification images using Focal Loss ($\gamma = 2.0$) and temperature scaling calibration.
+- **Anchor-Free Defect Localization:** Feature Pyramid Network (FPN) predicting bounding boxes and confidence for **Cracks** (mean aspect ratio: 3.14) and **Spalling** (mean aspect ratio: 1.53).
+- **Pixel-Level Segmentation:**
+  - Standard U-Net baseline
+  - Attention U-Net (with spatial attention gates)
+  - **HybridCrackTrNet (Novel Architecture):** Convolutional encoder preserving local edge boundaries + Multi-Head Self-Attention (MHSA) bottleneck capturing long-range crack trajectories across monolith blocks.
+- **Morphometrics & Calibration:** Morphological thinning skeletonization for geodesic pixel length, distance transform for maximum aperture (width), pixel area, and calibrated metric conversion ($\text{mm}$, $\text{cm}^2$).
+
+### Pillar 2: Longitudinal Comparison & Spatial Registration Engine
+- **Keypoint Alignment:** SIFT/ORB keypoint extraction with FLANN / BFMatcher and Lowe's ratio test ($0.75$).
+- **Geometric Warping:** RANSAC homography estimation ($H \in \mathbb{R}^{3 \times 3}$) warping previous inspection frame $t_0$ to current frame $t_1$.
+- **Structural Differencing:** Pixel subtraction and mask differencing ($\Delta M = M_{t_1} \setminus M_{\text{warped } t_0}$) isolating newly developed crack extensions or aperture widening.
+- **Uncertainty Gating:** If RANSAC inliers $< 15$ or $|\det(H)|$ deviates significantly, the engine triggers an **Uncertainty Alert Warning** rather than asserting false progression.
+
+### Pillar 3: Domain-Grounded Retrieval-Augmented Generation (RAG)
+- Ingests authoritative civil engineering manuals:
+  - CWC Guidelines for Safety Inspection of Dams (June 2017)
+  - CWC Guidelines for Preparing O&M Manuals for Dams
+  - CWC Guidelines for Instrumentation of Large Dams
+  - DRIP Structural Safety Manual
+- **Hybrid Search:** Combines BM25 lexical keyword scoring with dense vector semantic cosine similarity.
+- **Preserved Citations:** Every retrieved answer provides Document Title, Issuing Authority, Section ID, Section Name, and Page Number.
+- **Abstention Policy:** Strictly refuses to fabricate when authoritative evidence is missing.
+
+### Pillar 4: Agentic Inspection Copilot
+- Coordinates 8 explicit, deterministic tools:
+  1. `detect_defects(image_id_or_path)`
+  2. `segment_defect(image_id_or_path, defect_id)`
+  3. `measure_defect(mask_id_or_defect_id, scale_mm_per_pixel)`
+  4. `get_inspection_history(asset_id, component_id)`
+  5. `compare_inspections(ref_inspection_id, target_inspection_id)`
+  6. `search_guidelines(query, defect_type, component_type)`
+  7. `get_component_details(component_id)`
+  8. `generate_report(inspection_id)`
+- Maintains a full JSON audit trail of every tool call, timestamp, inputs, and outputs.
+- Synthesizes findings into: Visual Observations, Historical Facts, Regulatory Guidance, and Suggested Actions.
+
+> [!IMPORTANT]
+> **Statutory Dam Safety Disclaimer:** HydroInspect is an AI-assisted inspection and decision-support system. It does **not** certify structural dam safety or predict structural collapse. All AI outputs require verification by a certified Dam Safety Officer.
+
+---
+
+## 3. Literature Review & Research Gaps Addressed
+
+| Gap | Literature Limitation | HydroInspect Solution |
+|---|---|---|
+| **Gap 1: Isolated Vision Tasks** | Prior papers isolate classification, detection, or segmentation. | Unified 4-stage pipeline combining classification, bounding boxes, segmentation masks, and morphometric quantification. |
+| **Gap 2: Lack of History** | Inspections evaluated as disconnected, single-image events. | Persistent relational database linking dam assets, components, inspection cycles, images, and verified annotations. |
+| **Gap 3: Fragile Longitudinal Comparison** | Scale/lighting changes misinterpreted as crack growth. | SIFT/ORB homography alignment, difference maps, area percentage tracking, and uncertainty rejection gates. |
+| **Gap 4: Absence of Quantification** | Raw confidence scores without physical dimensions. | Medial axis skeleton length, maximum aperture width via distance transform, and metric scale calibration. |
+| **Gap 5: Ungrounded LLMs** | Generic chatbots hallucinate dam safety guidance. | Hybrid BM25/Vector RAG over official CWC/DRIP guidelines with exact section and page citations. |
+| **Gap 6: Disconnected Workflows** | Disjointed tools requiring manual human coordination. | Agentic Copilot orchestrating 8 deterministic tools with a transparent execution audit trail. |
+| **Gap 7: Generalization & Leakage** | Random splits of near-duplicate scene crops. | Strict non-leaking splits and curriculum-based evaluation (Easy, Medium, Hard). |
+
+---
+
+## 4. Empirical Datasets
+
+The platform was built and evaluated using empirical dam infrastructure datasets:
+1. **Damage Classification Dataset:** 2,000 images ($512 \times 512$), perfectly balanced 1:1 (1,000 Crack, 1,000 Non-Crack).
+2. **DamSegment Curriculum Segmentation:** 1,503 images ($640 \times 640$) across Easy (500), Medium (500), and Hard (500) subsets.
+3. **Damage Detection Dataset:** 4,000 images ($640 \times 640$) with dual Pascal VOC XML and YOLO annotations (Class 0: Crack, Class 1: Spalling).
+4. **DamSense Refined Segmentation:** 4,000 images ($640 \times 640$) sharing identical scene hashes with the Detection dataset.
+
+---
+
+## 5. Quickstart & Deployment
+
+### Prerequisites
+- Python 3.10+
+- Node.js v18+ / v20+ / v24+
+
+### Setup & Run Full Stack Application
+
+1. **Clone or Navigate to the Workspace:**
+   ```powershell
+   cd "C:\Users\maany\Documents\HydroInspect MAJOR"
+   ```
+
+2. **Verify Backend & Run Self-Test Suite:**
+   ```powershell
+   python scripts/test_backend.py
+   ```
+
+3. **Start the FastAPI Unified Server:**
+   ```powershell
+   uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+   ```
+
+4. **Access the Web Platform:**
+   - Open your browser to: **`http://localhost:8000`** (serves the React 19 UI)
+   - Interactive Swagger API Documentation: **`http://localhost:8000/docs`**
+
+5. **Default Demonstration Credentials:**
+   - **Inspector:** `inspector@hydroinspect.gov.in` / `inspect123`
+   - **Administrator:** `admin@hydroinspect.gov.in` / `admin123`
+
+---
+
+## 6. API Reference Summary
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/auth/login` | POST | Authenticates inspector/admin and issues JWT bearer token |
+| `/api/dashboard/stats` | GET | Calculates real-time analytics from relational database |
+| `/api/assets` | GET / POST | Retrieves or registers dam assets and components |
+| `/api/inspections` | GET | Chronological inspection records with filters |
+| `/api/inspections/upload` | POST | Image upload + multi-stage AI inference + measurement |
+| `/api/inspections/{id}/defects/{d_id}/verify` | PUT | Inspector sign-off and annotation verification |
+| `/api/comparison/align` | POST | SIFT homography alignment, difference map, and progression trend |
+| `/api/rag/query` | POST | Hybrid search over CWC/DRIP guidelines with page citations |
+| `/api/rag/guidelines` | GET | Lists all ingested statutory manuals and sections |
+| `/api/agent/query` | POST | Agentic copilot tool orchestration with audit trail |
+| `/api/reports/generate/{id}` | POST | Compiles official civil engineering PDF inspection report |
+| `/api/reports/download/{id}` | GET | Streams downloadable PDF report |
+| `/api/models/experiments` | GET | Returns empirical training metrics and ablation benchmarks |

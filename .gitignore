@@ -1,0 +1,64 @@
+# HydroInspect - Git Ignore Rules
+
+# Python & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+!frontend/dist/
+build/
+eggs/
+.eggs/
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Database & Runtime State
+*.db
+backend/data/*.db
+
+# Uploaded Files & Generated Test Reports
+uploads/*
+!uploads/.gitkeep
+backend/uploads/
+
+
+# Large Dataset Archives (>100MB, exceeds GitHub limit)
+DamSegement/
+DamSense/
+*.zip
+*.tar.gz
+*.7z
+
+# Bulk extracted training datasets (thousands of raw image files, documented in dataset_registry.json)
+datasets/classification/
+datasets/detection/
+datasets/segmentation_curriculum/
+
+
+# Frontend Node Modules & Temp
+frontend/node_modules/
+frontend/.pnpm-store/
+frontend/dist-ssr/
+*.local
+
+# IDE & OS Files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
