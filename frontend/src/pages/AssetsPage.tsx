@@ -81,37 +81,43 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ onSelectComponentForInsp
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 lg:col-span-1">
           <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider px-1">Registered Hydropower Dams</h3>
           <div className="space-y-2">
-            {assets.map((asset) => {
-              const isSelected = selectedAsset?.id === asset.id;
-              return (
-                <div
-                  key={asset.id}
-                  onClick={() => setSelectedAsset(asset)}
-                  className={`p-3.5 rounded-lg border cursor-pointer transition text-xs ${
-                    isSelected
-                      ? 'border-sky-500 bg-sky-50/50 shadow-sm'
-                      : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm">{asset.name}</h4>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{asset.asset_type}</p>
+            {assets.length === 0 ? (
+              <div className="py-8 text-center text-slate-400 text-xs">
+                No dams registered yet. Click &quot;Register New Dam&quot; above to add an authentic structure.
+              </div>
+            ) : (
+              assets.map((asset) => {
+                const isSelected = selectedAsset?.id === asset.id;
+                return (
+                  <div
+                    key={asset.id}
+                    onClick={() => setSelectedAsset(asset)}
+                    className={`p-3.5 rounded-lg border cursor-pointer transition text-xs ${
+                      isSelected
+                        ? 'border-sky-500 bg-sky-50/50 shadow-sm'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-sm">{asset.name}</h4>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{asset.asset_type}</p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700">
+                        {asset.components?.length || 0} Components
+                      </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700">
-                      {asset.components?.length || 0} Components
-                    </span>
+                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                      <span className="flex items-center">
+                        <MapPin className="w-3 h-3 mr-1 text-slate-400" />
+                        {asset.location.split(',')[0]}
+                      </span>
+                      <span>H: {asset.height_meters}m</span>
+                    </div>
                   </div>
-                  <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="flex items-center">
-                      <MapPin className="w-3 h-3 mr-1 text-slate-400" />
-                      {asset.location.split(',')[0]}
-                    </span>
-                    <span>H: {asset.height_meters}m</span>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -211,7 +217,9 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ onSelectComponentForInsp
             </>
           ) : (
             <div className="py-16 text-center text-slate-400 text-xs">
-              Select a dam asset to inspect structural components.
+              {assets.length === 0
+                ? "No dam assets registered yet. Click 'Register New Dam' above to add an authentic structure."
+                : "Select a dam asset to inspect structural components."}
             </div>
           )}
         </div>

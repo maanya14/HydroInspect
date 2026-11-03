@@ -74,8 +74,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">Registered Dams</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : stats?.total_assets ?? 4}</p>
-            <p className="text-[11px] text-slate-400 mt-1">Across 4 major river basins</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : (stats?.total_assets ?? 0)}</p>
+            <p className="text-[11px] text-slate-400 mt-1">Infrastructure assets registered</p>
           </div>
           <div className="w-12 h-12 bg-sky-50 rounded-lg flex items-center justify-center text-sky-600">
             <Landmark className="w-6 h-6" />
@@ -85,8 +85,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">Inspection Events</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : stats?.total_inspections ?? 2}</p>
-            <p className="text-[11px] text-emerald-600 font-medium mt-1">Pre & Post-Monsoon tracked</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : (stats?.total_inspections ?? 0)}</p>
+            <p className="text-[11px] text-emerald-600 font-medium mt-1">Inspection cycles recorded</p>
           </div>
           <div className="w-12 h-12 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600">
             <History className="w-6 h-6" />
@@ -96,8 +96,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">Visible Defects Identified</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : stats?.total_defects ?? 2}</p>
-            <p className="text-[11px] text-rose-600 font-medium mt-1">Multi-stage verified</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : (stats?.total_defects ?? 0)}</p>
+            <p className="text-[11px] text-rose-600 font-medium mt-1">{stats?.total_defects ? 'Multi-stage verified' : 'No defects detected'}</p>
           </div>
           <div className="w-12 h-12 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600">
             <ShieldAlert className="w-6 h-6" />
@@ -107,7 +107,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-slate-500">Pending Reviews</p>
-            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : stats?.pending_reviews ?? 0}</p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : (stats?.pending_reviews ?? 0)}</p>
             <p className="text-[11px] text-slate-400 mt-1">Inspector audit required</p>
           </div>
           <div className="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center text-amber-600">
@@ -125,47 +125,61 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
             <span className="text-[11px] text-slate-400">Dam Domain</span>
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="text-slate-700 flex items-center">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 mr-2"></span>
-                  Structural Cracks
-                </span>
-                <span className="font-semibold text-slate-900">{stats?.defect_distribution?.crack ?? 2} (100%)</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-rose-500 h-2 rounded-full w-full"></div>
-              </div>
-            </div>
+          {(() => {
+            const crackCount = stats?.defect_distribution?.crack ?? 0;
+            const spallingCount = stats?.defect_distribution?.spalling ?? 0;
+            const totalDefects = (stats?.total_defects ?? 0);
+            const crackPct = totalDefects > 0 ? Math.round((crackCount / totalDefects) * 100) : 0;
+            const spallingPct = totalDefects > 0 ? Math.round((spallingCount / totalDefects) * 100) : 0;
+            const moderateCount = stats?.severity_distribution?.['Moderate (0.5mm - 2.0mm)'] ?? 0;
+            const criticalCount = stats?.severity_distribution?.['Critical (> 2.0mm)'] ?? 0;
 
-            <div>
-              <div className="flex justify-between text-xs font-medium mb-1">
-                <span className="text-slate-700 flex items-center">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2"></span>
-                  Concrete Spalling / Cavitation
-                </span>
-                <span className="font-semibold text-slate-900">{stats?.defect_distribution?.spalling ?? 0} (0%)</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-2 rounded-full w-0"></div>
-              </div>
-            </div>
-          </div>
+            return (
+              <>
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs font-medium mb-1">
+                      <span className="text-slate-700 flex items-center">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 mr-2"></span>
+                        Structural Cracks
+                      </span>
+                      <span className="font-semibold text-slate-900">{crackCount} ({crackPct}%)</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-rose-500 h-2 rounded-full transition-all" style={{ width: `${crackPct}%` }}></div>
+                    </div>
+                  </div>
 
-          <div className="pt-3 border-t border-slate-100">
-            <h4 className="text-xs font-semibold text-slate-800 mb-2">Severity Breakdown (CWC 2017)</h4>
-            <div className="grid grid-cols-2 gap-2 text-center text-xs">
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                <p className="text-[11px] text-slate-500">Moderate (0.5 - 2mm)</p>
-                <p className="font-bold text-amber-600 mt-0.5">1</p>
-              </div>
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                <p className="text-[11px] text-slate-500">Critical (&gt; 2.0mm)</p>
-                <p className="font-bold text-rose-600 mt-0.5">1</p>
-              </div>
-            </div>
-          </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-medium mb-1">
+                      <span className="text-slate-700 flex items-center">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2"></span>
+                        Concrete Spalling / Cavitation
+                      </span>
+                      <span className="font-semibold text-slate-900">{spallingCount} ({spallingPct}%)</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                      <div className="bg-amber-500 h-2 rounded-full transition-all" style={{ width: `${spallingPct}%` }}></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100">
+                  <h4 className="text-xs font-semibold text-slate-800 mb-2">Severity Breakdown (CWC 2017)</h4>
+                  <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                      <p className="text-[11px] text-slate-500">Moderate (0.5 - 2mm)</p>
+                      <p className="font-bold text-amber-600 mt-0.5">{moderateCount}</p>
+                    </div>
+                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                      <p className="text-[11px] text-slate-500">Critical (&gt; 2.0mm)</p>
+                      <p className="font-bold text-rose-600 mt-0.5">{criticalCount}</p>
+                    </div>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* 4 Pillars of HydroInspect */}
@@ -250,37 +264,45 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {stats?.recent_inspections?.map((ins) => (
-                <tr key={ins.id} className="hover:bg-slate-50/60 transition">
-                  <td className="py-3 px-4 font-semibold text-slate-900">{ins.asset_name}</td>
-                  <td className="py-3 px-4 text-slate-700">{ins.component_name}</td>
-                  <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">{ins.inspection_date}</td>
-                  <td className="py-3 px-4">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700">
-                      {ins.inspection_cycle}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-100">
-                      {ins.defect_count} Detected
-                    </span>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="inline-flex items-center text-emerald-600 text-[11px] font-medium">
-                      <CheckCircle className="w-3.5 h-3.5 mr-1" /> Completed
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-slate-600">{ins.inspector_name}</td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      onClick={() => onNavigate('inspections')}
-                      className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition"
-                    >
-                      Inspect
-                    </button>
+              {(!stats?.recent_inspections || stats.recent_inspections.length === 0) ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-slate-400">
+                    No inspection records logged yet. Click &quot;+ New Inspection&quot; above to log an inspection or run AI analysis.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                stats.recent_inspections.map((ins) => (
+                  <tr key={ins.id} className="hover:bg-slate-50/60 transition">
+                    <td className="py-3 px-4 font-semibold text-slate-900">{ins.asset_name}</td>
+                    <td className="py-3 px-4 text-slate-700">{ins.component_name}</td>
+                    <td className="py-3 px-4 text-slate-600 font-mono text-[11px]">{ins.inspection_date}</td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700">
+                        {ins.inspection_cycle}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-100">
+                        {ins.defect_count} Detected
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="inline-flex items-center text-emerald-600 text-[11px] font-medium">
+                        <CheckCircle className="w-3.5 h-3.5 mr-1" /> Completed
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-600">{ins.inspector_name}</td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        onClick={() => onNavigate('inspections')}
+                        className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition"
+                      >
+                        Inspect
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

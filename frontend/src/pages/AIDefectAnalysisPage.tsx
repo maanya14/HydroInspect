@@ -140,10 +140,16 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                 onChange={(e) => setSelectedAssetId(parseInt(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-sky-500"
               >
+                {assets.length === 0 && <option value="">No dams registered</option>}
                 {assets.map((a) => (
                   <option key={a.id} value={a.id}>{a.name}</option>
                 ))}
               </select>
+              {assets.length === 0 && (
+                <p className="text-[11px] text-amber-600 mt-1">
+                  ⚠️ No dams registered yet. Please go to &quot;Assets & Structures&quot; to register your dam asset first.
+                </p>
+              )}
             </div>
 
             <div>
