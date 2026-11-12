@@ -1,0 +1,18 @@
+# CPU-only PyTorch stack for Windows Python 3.10.
+# Install with: py -3.10 -m pip install --force-reinstall -r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.2.2+cpu
+torchvision==0.17.2+cpu
+
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+SQLAlchemy==2.0.36
+PyJWT==2.10.1
+bcrypt==4.2.1
+python-multipart==0.0.20
+numpy==1.26.4
+Pillow==11.0.0
+opencv-python==4.10.0.84
+scikit-learn==1.5.2
+reportlab==4.2.5
+sentence-transformers==3.3.1

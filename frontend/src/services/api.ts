@@ -1,6 +1,7 @@
 import {
   User, Asset, Component, Inspection, DashboardStats,
-  ComparisonResult, RAGResponse, AgentResponse, ModelExperiment
+  ComparisonResult, RAGResponse, AgentResponse, ModelExperiment, SegmentationModel, SegmentationPrediction,
+  ClassificationEpochRecord
 } from '../types';
 
 const API_BASE = '/api';
@@ -76,6 +77,11 @@ export const api = {
     return res.json();
   },
 
+  async deleteInspection(id: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/inspections/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error(await res.text());
+  },
+
   async uploadInspection(formData: FormData): Promise<Inspection> {
     const res = await fetch(`${API_BASE}/inspections/upload`, {
       method: 'POST',
@@ -146,6 +152,15 @@ export const api = {
     return res.json();
   },
 
+  async uploadAndAnalyzeWithCopilot(formData: FormData): Promise<AgentResponse> {
+    const res = await fetch(`${API_BASE}/agent/upload-and-analyze`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
   // 8. Reports
   async generateReport(inspectionId: number): Promise<{ report_id: number; pdf_url: string; filename: string }> {
     const res = await fetch(`${API_BASE}/reports/generate/${inspectionId}`, {
@@ -171,6 +186,42 @@ export const api = {
   async getCurriculumBenchmark(): Promise<any> {
     const res = await fetch(`${API_BASE}/models/curriculum-benchmark`);
     if (!res.ok) throw new Error('Failed to fetch curriculum benchmark');
+    return res.json();
+  },
+
+  async getClassificationHistory(modelId: string): Promise<ClassificationEpochRecord[]> {
+    const res = await fetch(`${API_BASE}/models/classification-history/${modelId}`);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  async getAllClassificationHistories(): Promise<Record<string, ClassificationEpochRecord[]>> {
+    const res = await fetch(`${API_BASE}/models/classification-histories`);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  // 10. Trained segmentation models
+  async getSegmentationModels(): Promise<{ device: string; class_mapping: Record<string, number>; models: SegmentationModel[] }> {
+    const res = await fetch(`${API_BASE}/segmentation/models`);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  async predictSegmentation(file: File, modelId: string): Promise<SegmentationPrediction> {
+    const form = new FormData();
+    form.append('model_id', modelId);
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/segmentation/predict`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  async compareSegmentation(file: File): Promise<{ device: string; class_mapping: Record<string, number>; results: SegmentationPrediction[] }> {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/segmentation/compare`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(await res.text());
     return res.json();
   }
 };

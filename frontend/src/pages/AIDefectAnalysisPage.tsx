@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import { Asset, Component, Inspection } from '../types';
+import { Asset, Component, Inspection, SegmentationModel, SegmentationPrediction } from '../types';
 import {
-  Upload, ShieldAlert, CheckCircle, AlertTriangle, Eye,
+  Upload, ShieldAlert,
   Sliders, Ruler, RefreshCw, FileText, Check, ArrowRight
 } from 'lucide-react';
 
@@ -10,20 +10,27 @@ interface AIDefectAnalysisPageProps {
   initialAssetId?: number;
   initialComponentId?: number;
   onNavigateToReport: (inspectionId: number) => void;
+  onNavigateToCopilot?: (inspectionId: number) => void;
+  onNavigateToAssets: () => void;
 }
 
 export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
   initialAssetId,
   initialComponentId,
   onNavigateToReport,
+  onNavigateToCopilot,
+  onNavigateToAssets,
 }) => {
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [assetsLoading, setAssetsLoading] = useState(true);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<number | undefined>(initialAssetId);
   const [selectedComponentId, setSelectedComponentId] = useState<number | undefined>(initialComponentId);
   const [components, setComponents] = useState<Component[]>([]);
+  const [componentsLoading, setComponentsLoading] = useState(false);
+  const [componentsError, setComponentsError] = useState<string | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scaleMmPerPixel, setScaleMmPerPixel] = useState<number | undefined>(0.45);
   const [isCalibrated, setIsCalibrated] = useState(true);
   const [inspectionCycle, setInspectionCycle] = useState('Pre-Monsoon');
@@ -31,6 +38,11 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [currentInspection, setCurrentInspection] = useState<Inspection | null>(null);
+  const [segmentationModels, setSegmentationModels] = useState<SegmentationModel[]>([]);
+  const [selectedSegmentationModel, setSelectedSegmentationModel] = useState('hybrid_cracktrnet');
+  const [segmentationResult, setSegmentationResult] = useState<SegmentationPrediction | null>(null);
+  const [comparisonResults, setComparisonResults] = useState<SegmentationPrediction[]>([]);
+  const [segmentationLoading, setSegmentationLoading] = useState(false);
 
   // Studio Display Mode: 'overlay' | 'original' | 'mask'
   const [displayMode, setDisplayMode] = useState<'overlay' | 'original' | 'mask'>('overlay');
@@ -41,30 +53,67 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
   const [verifiedSuccess, setVerifiedSuccess] = useState(false);
 
   useEffect(() => {
+    let active = true;
     api.getAssets().then((data) => {
+      if (!active) return;
       setAssets(data);
-      if (data.length > 0 && !selectedAssetId) {
+      if (data.length === 0) {
+        setSelectedAssetId(undefined);
+      } else if (!data.some((asset) => asset.id === selectedAssetId)) {
         setSelectedAssetId(data[0].id);
       }
+    }).catch((err) => {
+      console.error('Failed to load dam assets', err);
+      if (active) setAssetsError(err instanceof Error ? err.message : 'Failed to load dam assets.');
+    }).finally(() => {
+      if (active) setAssetsLoading(false);
     });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (selectedAssetId) {
-      api.getComponents(selectedAssetId).then((comps) => {
-        setComponents(comps);
-        if (comps.length > 0) {
-          setSelectedComponentId(comps[0].id);
+    api.getSegmentationModels()
+      .then(({ models }) => {
+        setSegmentationModels(models);
+        const firstAvailable = models.find((model) => model.available);
+        if (firstAvailable && !models.some((model) => model.id === selectedSegmentationModel && model.available)) {
+          setSelectedSegmentationModel(firstAvailable.id);
         }
-      });
-    }
+      })
+      .catch(() => setSegmentationModels([]));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setComponents([]);
+    setSelectedComponentId(undefined);
+    setComponentsError(null);
+    setComponentsLoading(Boolean(selectedAssetId));
+    if (!selectedAssetId) return () => { active = false; };
+
+    api.getComponents(selectedAssetId).then((comps) => {
+      if (!active) return;
+      setComponents(comps);
+      if (comps.length > 0) {
+        const preferredComponent = comps.find((component) => component.id === initialComponentId);
+        setSelectedComponentId(preferredComponent?.id ?? comps[0].id);
+      }
+    }).catch((err) => {
+      console.error('Failed to load components', err);
+      if (active) setComponentsError(err instanceof Error ? err.message : 'Failed to load components.');
+    }).finally(() => {
+      if (active) setComponentsLoading(false);
+    });
+    return () => { active = false; };
   }, [selectedAssetId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selected = e.target.files[0];
       setFile(selected);
-      setPreviewUrl(URL.createObjectURL(selected));
+      setCurrentInspection(null);
+      setSegmentationResult(null);
+      setComparisonResults([]);
     }
   };
 
@@ -90,11 +139,44 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
 
       const inspection = await api.uploadInspection(formData);
       setCurrentInspection(inspection);
+      const savedSegmentation = inspection.images?.[0]?.segmentation_result;
+      setSegmentationResult(savedSegmentation ? {
+        model_id: savedSegmentation.model_id,
+        model_name: savedSegmentation.model_name,
+        mask_url: `/${savedSegmentation.mask_path}`,
+        overlay_url: `/${savedSegmentation.overlay_path}`,
+        defect_percentages: savedSegmentation.defect_percentages,
+        class_pixel_counts: savedSegmentation.class_pixel_counts,
+        inference_time_ms: savedSegmentation.inference_time_ms,
+        image_size: savedSegmentation.image_size,
+      } : null);
       setDisplayMode('overlay');
     } catch (err: any) {
       alert(`AI Inspection failed: ${err.message}`);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSegmentation = async (compareAll = false) => {
+    if (!file) {
+      alert('Select an inspection image before running segmentation.');
+      return;
+    }
+    setSegmentationLoading(true);
+    try {
+      if (compareAll) {
+        const response = await api.compareSegmentation(file);
+        setComparisonResults(response.results);
+        setSegmentationResult(response.results.find((result) => result.model_id === selectedSegmentationModel) ?? response.results[0] ?? null);
+      } else {
+        setSegmentationResult(await api.predictSegmentation(file, selectedSegmentationModel));
+        setComparisonResults([]);
+      }
+    } catch (err: any) {
+      alert(`Segmentation failed: ${err.message}`);
+    } finally {
+      setSegmentationLoading(false);
     }
   };
 
@@ -110,9 +192,13 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
     }
   };
 
-  const activeDefect = currentInspection?.images?.[0]?.defects?.[0];
-  const activeMeas = activeDefect?.measurement;
-  const activeSeg = activeDefect?.segmentation;
+  const activeImage = currentInspection?.images?.[0];
+  const classificationResults = activeImage?.classifications ?? [];
+  const detections = activeImage?.defects ?? [];
+  const savedSegmentation = activeImage?.segmentation_result;
+  const segmentationMeasurements = segmentationResult?.model_id === savedSegmentation?.model_id
+    ? savedSegmentation.measurements
+    : undefined;
 
   return (
     <div className="space-y-6">
@@ -137,32 +223,76 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
               <label className="block font-medium text-slate-700 mb-1">Target Dam Asset</label>
               <select
                 value={selectedAssetId ?? ''}
-                onChange={(e) => setSelectedAssetId(parseInt(e.target.value))}
+                onChange={(e) => setSelectedAssetId(e.target.value ? Number(e.target.value) : undefined)}
+                disabled={assetsLoading || assets.length === 0}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-sky-500"
               >
-                {assets.length === 0 && <option value="">No dams registered</option>}
+                <option value="" disabled>
+                  {assetsLoading ? 'Loading dam assets…' : assetsError ? 'Could not load dam assets' : assets.length ? 'Select a dam asset' : 'No dam assets registered'}
+                </option>
                 {assets.map((a) => (
                   <option key={a.id} value={a.id}>{a.name}</option>
                 ))}
               </select>
-              {assets.length === 0 && (
-                <p className="text-[11px] text-amber-600 mt-1">
-                  ⚠️ No dams registered yet. Please go to &quot;Assets & Structures&quot; to register your dam asset first.
-                </p>
+              {assetsError && <p role="alert" className="text-[11px] text-rose-600 mt-1">{assetsError}</p>}
+              {!assetsLoading && !assetsError && assets.length === 0 && (
+                <div className="mt-2 text-[11px] text-amber-700">
+                  <p>No dams registered yet. Register an asset and component before starting an inspection.</p>
+                  <button type="button" onClick={onNavigateToAssets} className="mt-1 font-semibold underline">
+                    Register dam and component
+                  </button>
+                </div>
               )}
+            </div>
+
+            <div className="p-3 bg-sky-50 border border-sky-100 rounded-lg space-y-2">
+              <label className="block font-semibold text-slate-800">Trained Segmentation Model</label>
+              <select
+                value={selectedSegmentationModel}
+                onChange={(e) => setSelectedSegmentationModel(e.target.value)}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white text-xs"
+              >
+                {segmentationModels.filter((model) => model.available).map((model) => (
+                  <option key={model.id} value={model.id}>{model.name}</option>
+                ))}
+              </select>
+              <p className="text-[10px] text-slate-500">Classes: black background, red crack, blue spalling.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => handleSegmentation(false)} disabled={segmentationLoading || !file}
+                  className="py-2 rounded bg-slate-800 hover:bg-slate-900 disabled:bg-slate-400 text-white text-xs font-semibold">
+                  {segmentationLoading ? 'Running...' : 'Run Segmentation'}
+                </button>
+                <button onClick={() => handleSegmentation(true)} disabled={segmentationLoading || !file}
+                  className="py-2 rounded border border-sky-600 text-sky-700 hover:bg-sky-100 disabled:text-slate-400 text-xs font-semibold">
+                  Compare All 5
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block font-medium text-slate-700 mb-1">Component / Monolith</label>
               <select
                 value={selectedComponentId ?? ''}
-                onChange={(e) => setSelectedComponentId(parseInt(e.target.value))}
+                onChange={(e) => setSelectedComponentId(e.target.value ? Number(e.target.value) : undefined)}
+                disabled={componentsLoading || !selectedAssetId || components.length === 0}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-sky-500"
               >
+                <option value="" disabled>
+                  {!selectedAssetId ? 'Select a dam first' : componentsLoading ? 'Loading components…' : componentsError ? 'Could not load components' : components.length ? 'Select a component' : 'No components registered'}
+                </option>
                 {components.map((c) => (
                   <option key={c.id} value={c.id}>{c.name} ({c.identifier_code})</option>
                 ))}
               </select>
+              {componentsError && <p role="alert" className="text-[11px] text-rose-600 mt-1">{componentsError}</p>}
+              {selectedAssetId && !componentsLoading && !componentsError && components.length === 0 && (
+                <div className="mt-1 text-[11px] text-amber-700">
+                  <p>No components are registered for this dam.</p>
+                  <button type="button" onClick={onNavigateToAssets} className="mt-1 font-semibold underline">
+                    Add a component
+                  </button>
+                </div>
+              )}
             </div>
 
             <div>
@@ -275,7 +405,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                       displayMode === 'overlay' ? 'bg-white shadow-sm text-sky-700 font-semibold' : 'text-slate-600'
                     }`}
                   >
-                    AI Overlay & Bounding Boxes
+                    Segmentation Overlay
                   </button>
                   <button
                     onClick={() => setDisplayMode('mask')}
@@ -283,7 +413,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                       displayMode === 'mask' ? 'bg-white shadow-sm text-sky-700 font-semibold' : 'text-slate-600'
                     }`}
                   >
-                    Binary Segmentation Mask
+                    Three-Class Segmentation Mask
                   </button>
                   <button
                     onClick={() => setDisplayMode('original')}
@@ -298,131 +428,107 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
 
               {/* Image Viewport */}
               <div className="relative bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center max-h-[440px] border border-slate-800">
-                {displayMode === 'overlay' && activeSeg?.overlay_path && (
+                {displayMode === 'overlay' && segmentationResult?.overlay_url && (
                   <img
-                    src={`/${activeSeg.overlay_path}`}
-                    alt="AI Visual Overlay"
+                    src={segmentationResult.overlay_url}
+                    alt="Segmentation overlay"
                     className="object-contain max-h-[440px] w-full"
                   />
                 )}
-                {displayMode === 'mask' && activeSeg?.mask_path && (
+                {displayMode === 'mask' && segmentationResult?.mask_url && (
                   <img
-                    src={`/${activeSeg.mask_path}`}
+                    src={segmentationResult.mask_url}
                     alt="Segmentation Mask"
                     className="object-contain max-h-[440px] w-full bg-black"
                   />
                 )}
-                {(displayMode === 'original' || !activeSeg?.overlay_path) && currentInspection.images?.[0]?.file_path && (
+                {(displayMode === 'original' || (displayMode === 'overlay' && !segmentationResult?.overlay_url) || (displayMode === 'mask' && !segmentationResult?.mask_url)) && activeImage?.file_path && (
                   <img
-                    src={`/${currentInspection.images[0].file_path}`}
+                    src={`/${activeImage.file_path}`}
                     alt="Inspection Surface"
                     className="object-contain max-h-[440px] w-full"
                   />
                 )}
               </div>
 
-              {/* Defect Metrics Cards */}
-              {activeMeas && (
-                <div className="space-y-4">
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Morphological Defect Quantification & Regulatory Severity
-                  </h4>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                      <p className="text-[10px] text-slate-500 font-medium">Distress Type</p>
-                      <p className="text-sm font-bold text-rose-600 mt-0.5 uppercase">
-                        {activeDefect?.defect_class} ({Math.round((activeDefect?.confidence ?? 0) * 100)}%)
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">{activeSeg?.model_architecture}</p>
-                    </div>
-
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                      <p className="text-[10px] text-slate-500 font-medium">Crack Length</p>
-                      <p className="text-sm font-bold text-slate-900 mt-0.5">
-                        {activeMeas.metric_length_mm ? `${activeMeas.metric_length_mm} mm` : `${activeMeas.pixel_length} px`}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">Skeletonized medial axis</p>
-                    </div>
-
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                      <p className="text-[10px] text-slate-500 font-medium">Max Aperture (Width)</p>
-                      <p className="text-sm font-bold text-slate-900 mt-0.5">
-                        {activeMeas.metric_max_width_mm ? `${activeMeas.metric_max_width_mm} mm` : `${activeMeas.pixel_max_width} px`}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">Distance transform max</p>
-                    </div>
-
-                    <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                      <p className="text-[10px] text-slate-500 font-medium">Defect Surface Area</p>
-                      <p className="text-sm font-bold text-slate-900 mt-0.5">
-                        {activeMeas.metric_area_cm2 ? `${activeMeas.metric_area_cm2} cm²` : `${activeMeas.pixel_area} px`}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">Pixel count: {activeMeas.pixel_area}</p>
-                    </div>
-                  </div>
-
-                  {/* Severity Banner */}
-                  <div className="flex items-center justify-between p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs">
-                    <div className="flex items-center space-x-2">
-                      <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                      <div>
-                        <span className="font-bold text-rose-900">CWC 2017 Severity Classification: </span>
-                        <span className="font-semibold text-rose-700">{activeMeas.severity_classification}</span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => onNavigateToReport(currentInspection.id)}
-                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded text-xs transition flex items-center space-x-1"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Compile Report</span>
-                    </button>
-                  </div>
-
-                  {/* Inspector Human Review Verification Form */}
-                  <div className="p-4 border border-slate-200 rounded-lg bg-slate-50/60 space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800">Inspector Human Sign-Off & Verification</span>
-                      {verifiedSuccess && (
-                        <span className="text-emerald-600 font-semibold flex items-center">
-                          <Check className="w-3.5 h-3.5 mr-1" /> Annotation Verified & Logged
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        id="verify-check"
-                        checked={isVerified}
-                        onChange={(e) => setIsVerified(e.target.checked)}
-                        className="rounded text-sky-600"
-                      />
-                      <label htmlFor="verify-check" className="font-medium text-slate-700">
-                        I have inspected the AI overlay and verify that the localized crack bounds are accurate.
-                      </label>
-                    </div>
-
-                    <div>
-                      <input
-                        type="text"
-                        placeholder="Optional inspector field notes or tactile observations..."
-                        value={inspectorNotes}
-                        onChange={(e) => setInspectorNotes(e.target.value)}
-                        className="w-full px-3 py-1.5 border border-slate-300 rounded bg-white"
-                      />
-                    </div>
-
-                    <button
-                      onClick={handleSaveVerification}
-                      className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded text-xs transition"
-                    >
-                      Commit Inspector Verification
-                    </button>
-                  </div>
+              <section className="space-y-3" aria-labelledby="classification-results">
+                <div>
+                  <h4 id="classification-results" className="text-xs font-bold text-slate-800 uppercase tracking-wider">Classification Results</h4>
+                  <p className="text-[11px] text-slate-500 mt-1">Independent binary predictions from both classifiers. These do not gate localization or segmentation.</p>
                 </div>
-              )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {classificationResults.map((prediction) => (
+                    <div key={prediction.model_id} className="p-3 rounded-lg border border-slate-200 bg-slate-50">
+                      <p className="text-[10px] text-slate-500 font-medium">{prediction.model_name}</p>
+                      <p className={`text-sm font-bold mt-0.5 ${prediction.predicted_class === 'CRACK' ? 'text-rose-700' : 'text-emerald-700'}`}>
+                        {prediction.predicted_class} · {(prediction.confidence * 100).toFixed(1)}% confidence
+                      </p>
+                      <p className="text-[10px] text-slate-500 mt-1">
+                        Crack {(prediction.crack_probability * 100).toFixed(1)}% · No crack {(prediction.no_crack_probability * 100).toFixed(1)}%
+                      </p>
+                    </div>
+                  ))}
+                  {classificationResults.length === 0 && <p className="text-xs text-slate-500">No classifier results are available.</p>}
+                </div>
+              </section>
+
+              <section className="space-y-3" aria-labelledby="defect-localization">
+                <div>
+                  <h4 id="defect-localization" className="text-xs font-bold text-slate-800 uppercase tracking-wider">Defect Localization</h4>
+                  <p className="text-[11px] text-slate-500 mt-1">Generic detector boxes and scores; the detector does not assign crack or spalling classes.</p>
+                </div>
+                {activeImage?.segmentation_result?.localization_overlay_path && (
+                  <img
+                    src={`/${activeImage.segmentation_result.localization_overlay_path}`}
+                    alt="Generic defect bounding boxes"
+                    className="rounded-lg border border-slate-200 w-full max-h-[360px] object-contain bg-slate-950"
+                  />
+                )}
+                {detections.length > 0 ? (
+                  <div className="space-y-2">
+                    {detections.map((detection) => {
+                      const width = activeImage?.width ?? 0;
+                      const height = activeImage?.height ?? 0;
+                      const coordinates = [
+                        Math.round(detection.bbox_xmin * width),
+                        Math.round(detection.bbox_ymin * height),
+                        Math.round(detection.bbox_xmax * width),
+                        Math.round(detection.bbox_ymax * height),
+                      ];
+                      return (
+                        <div key={detection.id} className="flex flex-wrap justify-between gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                          <span className="font-bold text-orange-700">{detection.defect_class} · {(detection.confidence * 100).toFixed(1)}% confidence</span>
+                          <span className="text-slate-600">Pixels [x1, y1, x2, y2]: [{coordinates.join(', ')}]</span>
+                          <span className="text-slate-500">Normalized: [{[detection.bbox_xmin, detection.bbox_ymin, detection.bbox_xmax, detection.bbox_ymax].map((value) => value.toFixed(3)).join(', ')}]</span>
+                        </div>
+                      );
+                    })}
+                    <div className="p-4 border border-slate-200 rounded-lg bg-slate-50/60 space-y-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-800">Inspector Verification</span>
+                        {verifiedSuccess && <span className="text-emerald-600 font-semibold flex items-center"><Check className="w-3.5 h-3.5 mr-1" /> Annotation verified</span>}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input type="checkbox" id="verify-check" checked={isVerified} onChange={(e) => setIsVerified(e.target.checked)} className="rounded text-sky-600" />
+                        <label htmlFor="verify-check" className="font-medium text-slate-700">I reviewed the generic defect localization bounds.</label>
+                      </div>
+                      <input type="text" placeholder="Optional inspector notes..." value={inspectorNotes} onChange={(e) => setInspectorNotes(e.target.value)} className="w-full px-3 py-1.5 border border-slate-300 rounded bg-white" />
+                      <button onClick={handleSaveVerification} className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded text-xs transition">Commit Verification</button>
+                    </div>
+                  </div>
+                ) : <p className="text-xs text-slate-500">No defect regions met the detector confidence threshold.</p>}
+              </section>
+
+              <div className="flex flex-wrap justify-end gap-2">
+                {onNavigateToCopilot && (
+                  <button onClick={() => onNavigateToCopilot(currentInspection.id)} className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded text-xs transition flex items-center space-x-1">
+                    <ArrowRight className="w-3.5 h-3.5" /><span>Consult AI Copilot</span>
+                  </button>
+                )}
+                <button onClick={() => onNavigateToReport(currentInspection.id)} className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded text-xs transition flex items-center space-x-1">
+                  <FileText className="w-3.5 h-3.5" /><span>Compile Report</span>
+                </button>
+              </div>
             </>
           ) : (
             <div className="py-24 text-center text-slate-400 space-y-2">
@@ -435,6 +541,72 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
           )}
         </div>
       </div>
+
+      {segmentationResult && (
+        <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Segmentation Results · {segmentationResult.model_name}</h3>
+              <p className="text-xs text-slate-500">Independent three-class, full-image mask · inference time: {segmentationResult.inference_time_ms} ms</p>
+            </div>
+            <div className="flex gap-3 text-xs font-medium">
+              <span className="text-red-600">Crack {segmentationResult.defect_percentages.crack}%</span>
+              <span className="text-blue-600">Spalling {segmentationResult.defect_percentages.spalling}%</span>
+              <span className="text-slate-700">Total {segmentationResult.defect_percentages.total_defect}%</span>
+            </div>
+          </div>
+          {segmentationMeasurements && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <p className="text-[10px] text-slate-500 font-medium">Whole-mask defect area</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">
+                  {typeof segmentationMeasurements.metric_area_cm2 === 'number'
+                    ? `${segmentationMeasurements.metric_area_cm2} cm²`
+                    : `${segmentationMeasurements.pixel_area ?? 0} px`}
+                </p>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <p className="text-[10px] text-slate-500 font-medium">Mask length</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">
+                  {typeof segmentationMeasurements.metric_length_mm === 'number'
+                    ? `${segmentationMeasurements.metric_length_mm} mm`
+                    : `${segmentationMeasurements.pixel_length ?? 0} px`}
+                </p>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <p className="text-[10px] text-slate-500 font-medium">Maximum mask width</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">
+                  {typeof segmentationMeasurements.metric_max_width_mm === 'number'
+                    ? `${segmentationMeasurements.metric_max_width_mm} mm`
+                    : `${segmentationMeasurements.pixel_max_width ?? 0} px`}
+                </p>
+              </div>
+              <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <p className="text-[10px] text-slate-500 font-medium">Defect pixels</p>
+                <p className="text-sm font-bold text-slate-900 mt-0.5">{savedSegmentation?.pixel_count.toLocaleString()}</p>
+              </div>
+              <p className="col-span-full text-[10px] text-slate-500">
+                Geometry is measured from the full-image union of predicted crack and spalling pixels, not cropped to detector boxes.
+              </p>
+            </div>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><p className="text-xs font-semibold text-slate-600 mb-2">Prediction overlay</p><img className="rounded-lg border border-slate-200 w-full max-h-[420px] object-contain bg-slate-950" src={segmentationResult.overlay_url} alt="Segmentation overlay" /></div>
+            <div><p className="text-xs font-semibold text-slate-600 mb-2">Class mask</p><img className="rounded-lg border border-slate-200 w-full max-h-[420px] object-contain bg-slate-950" src={segmentationResult.mask_url} alt="Segmentation mask" /></div>
+          </div>
+          {comparisonResults.length > 0 && (
+            <div>
+              <h4 className="text-xs font-bold text-slate-800 mb-2">Five-model comparison</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {comparisonResults.map((result) => <button key={result.model_id} onClick={() => setSegmentationResult(result)} className="text-left border border-slate-200 hover:border-sky-500 rounded-lg overflow-hidden">
+                  <img src={result.overlay_url} alt={`${result.model_name} overlay`} className="w-full aspect-square object-cover" />
+                  <div className="p-2 text-[11px]"><p className="font-semibold truncate">{result.model_name}</p><p className="text-red-600">Crack {result.defect_percentages.crack}%</p><p className="text-blue-600">Spalling {result.defect_percentages.spalling}%</p><p className="text-slate-500">{result.inference_time_ms} ms</p></div>
+                </button>)}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 };

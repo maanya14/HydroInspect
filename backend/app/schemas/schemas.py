@@ -149,6 +149,55 @@ class DefectResponse(BaseModel):
         from_attributes = True
 
 
+class VisionAnalysisResponse(BaseModel):
+    id: int
+    image_id: int
+    classifier_model: str
+    crack_probability: float
+    non_crack_probability: float
+    has_visible_defect: bool
+    detector_model: str
+    segmenter_model: str
+    pipeline_status: str
+
+    class Config:
+        from_attributes = True
+
+
+class VisionClassificationResponse(BaseModel):
+    id: int
+    image_id: int
+    model_id: str
+    model_name: str
+    predicted_class: str
+    confidence: float
+    crack_probability: float
+    no_crack_probability: float
+    crack_threshold: float
+
+    class Config:
+        from_attributes = True
+
+
+class ImageSegmentationResponse(BaseModel):
+    id: int
+    image_id: int
+    model_id: str
+    model_name: str
+    localization_overlay_path: str
+    mask_path: str
+    overlay_path: str
+    pixel_count: int
+    defect_percentages: Dict[str, float]
+    class_pixel_counts: Dict[str, int]
+    measurements: Dict[str, Any]
+    inference_time_ms: float
+    image_size: Dict[str, int]
+
+    class Config:
+        from_attributes = True
+
+
 class InspectionImageResponse(BaseModel):
     id: int
     inspection_id: int
@@ -158,6 +207,9 @@ class InspectionImageResponse(BaseModel):
     height: int
     is_calibrated: bool
     scale_mm_per_pixel: Optional[float]
+    vision_analysis: Optional[VisionAnalysisResponse] = None
+    classifications: List[VisionClassificationResponse] = []
+    segmentation_result: Optional[ImageSegmentationResponse] = None
     defects: List[DefectResponse] = []
 
     class Config:
@@ -191,6 +243,7 @@ class DashboardStatsResponse(BaseModel):
     total_components: int
     total_inspections: int
     total_defects: int
+    verified_defects: int
     pending_reviews: int
     defect_distribution: Dict[str, int]
     severity_distribution: Dict[str, int]

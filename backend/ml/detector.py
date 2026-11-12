@@ -1,15 +1,6 @@
-"""
-HydroInspect - Multi-Scale Defect Detector
-PyTorch Anchor-Free Feature Pyramid Network (FPN) Defect Detector
-Classes:
-0: Crack
-1: Spalling
-Outputs:
-- Bounding boxes [xmin, ymin, xmax, ymax]
-- Class scores [P(Crack), P(Spalling)]
-- Confidence scores
-"""
+"""Anchor-free FPN localization for generic dam-surface defect regions."""
 
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -43,7 +34,8 @@ class DefectDetector(nn.Module):
         self.smooth1 = nn.Conv2d(128, 128, kernel_size=3, stride=1, padding=1)
         self.smooth2 = nn.Conv2d(128, 128, kernel_size=3, stride=1, padding=1)
 
-        # Detection Heads: Class Head + Box Head (dx, dy, dw, dh)
+        # Keep the trained two-channel head for checkpoint compatibility.
+        # At inference, its class scores are collapsed into generic DEFECT scores.
         self.cls_head = nn.Sequential(
             nn.Conv2d(128, 128, kernel_size=3, padding=1),
             nn.ReLU(inplace=True),
@@ -80,32 +72,26 @@ class DefectDetector(nn.Module):
         _, _, H, W = y.size()
         return F.interpolate(x, size=(H, W), mode='bilinear', align_corners=False) + y
 
-    def predict_boxes(self, x, score_thresh=0.45, iou_thresh=0.4):
+    def predict_boxes(self, x, score_thresh=0.40, iou_thresh=0.4):
         self.eval()
         with torch.no_grad():
             cls_out, reg_out = self.forward(x)
-            # Sigmoid on classification
             probs = torch.sigmoid(cls_out)  # (B, num_classes, H, W)
-            B, C, H, W = probs.shape
+            B, _, H, W = probs.shape
+            defect_scores = probs.max(dim=1).values
 
             results = []
             for b in range(B):
                 batch_boxes = []
                 batch_scores = []
-                batch_labels = []
-
-                for c in range(C):
-                    mask = probs[b, c] > score_thresh
-                    if not mask.any():
-                        continue
+                mask = defect_scores[b] > score_thresh
+                if mask.any():
                     ys, xs = torch.where(mask)
-                    scores = probs[b, c, ys, xs]
+                    scores = defect_scores[b, ys, xs]
 
-                    for y, x_idx, s in zip(ys, xs, scores):
-                        # decode center and scale from feature map to normalized [0, 1]
+                    for y, x_idx, score in zip(ys, xs, scores):
                         cx = (x_idx.item() + 0.5) / W
                         cy = (y.item() + 0.5) / H
-                        # offsets
                         dx = reg_out[b, 0, y, x_idx].item() * 0.1
                         dy = reg_out[b, 1, y, x_idx].item() * 0.1
                         dw = math.exp(reg_out[b, 2, y, x_idx].item() * 0.1) * 0.15
@@ -116,16 +102,16 @@ class DefectDetector(nn.Module):
                         xmax = min(1.0, cx + dx + dw / 2)
                         ymax = min(1.0, cy + dy + dh / 2)
 
-                        batch_boxes.append([xmin, ymin, xmax, ymax])
-                        batch_scores.append(s.item())
-                        batch_labels.append(c)
+                        if xmax > xmin and ymax > ymin:
+                            batch_boxes.append([xmin, ymin, xmax, ymax])
+                            batch_scores.append(score.item())
 
                 # NMS suppression
                 if batch_boxes:
                     keep = self._nms(torch.tensor(batch_boxes), torch.tensor(batch_scores), iou_thresh)
+                    keep = keep[:10]
                     filtered = [{
-                        "class_id": batch_labels[i],
-                        "class_name": "crack" if batch_labels[i] == 0 else "spalling",
+                        "class_name": "DEFECT",
                         "confidence": float(batch_scores[i]),
                         "bbox": [round(float(v), 4) for v in batch_boxes[i]]
                     } for i in keep]

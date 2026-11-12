@@ -106,6 +106,67 @@ class InspectionImage(Base):
 
     inspection = relationship("Inspection", back_populates="images")
     defects = relationship("DetectedDefect", back_populates="image", cascade="all, delete-orphan")
+    vision_analysis = relationship("VisionAnalysis", back_populates="image", uselist=False, cascade="all, delete-orphan")
+    classifications = relationship("VisionClassification", back_populates="image", cascade="all, delete-orphan")
+    segmentation_result = relationship("ImageSegmentation", back_populates="image", uselist=False, cascade="all, delete-orphan")
+
+
+class VisionAnalysis(Base):
+    """Image-level model evidence retained for auditable Copilot retrieval."""
+    __tablename__ = "vision_analyses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    image_id = Column(Integer, ForeignKey("inspection_images.id"), nullable=False, unique=True)
+    classifier_model = Column(String(100), nullable=False)
+    crack_probability = Column(Float, nullable=False)
+    non_crack_probability = Column(Float, nullable=False)
+    has_visible_defect = Column(Boolean, nullable=False)
+    detector_model = Column(String(100), nullable=False)
+    segmenter_model = Column(String(100), nullable=False)
+    pipeline_status = Column(String(50), nullable=False, default="completed")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    image = relationship("InspectionImage", back_populates="vision_analysis")
+
+
+class VisionClassification(Base):
+    """Independent binary classifier result for one model and image."""
+    __tablename__ = "vision_classifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    image_id = Column(Integer, ForeignKey("inspection_images.id"), nullable=False)
+    model_id = Column(String(100), nullable=False)
+    model_name = Column(String(100), nullable=False)
+    predicted_class = Column(String(20), nullable=False)
+    confidence = Column(Float, nullable=False)
+    crack_probability = Column(Float, nullable=False)
+    no_crack_probability = Column(Float, nullable=False)
+    crack_threshold = Column(Float, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    image = relationship("InspectionImage", back_populates="classifications")
+
+
+class ImageSegmentation(Base):
+    """Independent full-image, three-class segmentation prediction."""
+    __tablename__ = "image_segmentations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    image_id = Column(Integer, ForeignKey("inspection_images.id"), nullable=False, unique=True)
+    model_id = Column(String(100), nullable=False)
+    model_name = Column(String(150), nullable=False)
+    localization_overlay_path = Column(String(500), nullable=False)
+    mask_path = Column(String(500), nullable=False)
+    overlay_path = Column(String(500), nullable=False)
+    pixel_count = Column(Integer, nullable=False)
+    defect_percentages = Column(JSON, nullable=False)
+    class_pixel_counts = Column(JSON, nullable=False)
+    measurements = Column(JSON, nullable=False)
+    inference_time_ms = Column(Float, nullable=False)
+    image_size = Column(JSON, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    image = relationship("InspectionImage", back_populates="segmentation_result")
 
 
 class DetectedDefect(Base):

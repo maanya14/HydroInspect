@@ -59,14 +59,15 @@ graph TD
 
 ## 2. The 4 Core Architectural Pillars
 
-### Pillar 1: Multi-Stage Computer Vision & Geometric Quantification
-- **Defect Classification:** ImageNet-pretrained MobileNetV3 and ResNet18 fine-tuned on 2,000 dam classification images using Focal Loss ($\gamma = 2.0$) and temperature scaling calibration.
-- **Anchor-Free Defect Localization:** Feature Pyramid Network (FPN) predicting bounding boxes and confidence for **Cracks** (mean aspect ratio: 3.14) and **Spalling** (mean aspect ratio: 1.53).
+### Pillar 1: Independent Computer Vision Stages & Geometric Quantification
+- **Binary Classification:** MobileNetV3 and ResNet18 independently predict **CRACK** or **NO_CRACK**, using each checkpoint's saved crack threshold.
+- **Generic Defect Localization:** The existing two-channel FPN checkpoint is retained; inference combines its class scores into one **DEFECT** score per location and returns class-agnostic boxes and confidence. Detection output does not label boxes as cracks or spalling.
 - **Pixel-Level Segmentation:**
+  - Independent three-class masks: background, crack, and spalling
   - Standard U-Net baseline
   - Attention U-Net (with spatial attention gates)
   - **HybridCrackTrNet (Novel Architecture):** Convolutional encoder preserving local edge boundaries + Multi-Head Self-Attention (MHSA) bottleneck capturing long-range crack trajectories across monolith blocks.
-- **Morphometrics & Calibration:** Morphological thinning skeletonization for geodesic pixel length, distance transform for maximum aperture (width), pixel area, and calibrated metric conversion ($\text{mm}$, $\text{cm}^2$).
+- **Morphometrics & Calibration:** Full-image measurements derive from the union of predicted crack and spalling pixels, independently of detector boxes. Morphological thinning estimates pixel length, distance transform estimates maximum width, and optional calibration converts to metric units ($\text{mm}$, $\text{cm}^2$).
 
 ### Pillar 2: Longitudinal Comparison & Spatial Registration Engine
 - **Keypoint Alignment:** SIFT/ORB keypoint extraction with FLANN / BFMatcher and Lowe's ratio test ($0.75$).
@@ -106,7 +107,7 @@ graph TD
 
 | Gap | Literature Limitation | HydroInspect Solution |
 |---|---|---|
-| **Gap 1: Isolated Vision Tasks** | Prior papers isolate classification, detection, or segmentation. | Unified 4-stage pipeline combining classification, bounding boxes, segmentation masks, and morphometric quantification. |
+| **Gap 1: Isolated Vision Tasks** | Prior papers isolate classification, detection, or segmentation. | Three independent stages on the same image: binary classification, generic bounding-box localization, and three-class pixel segmentation; morphometrics derive from the full segmentation mask. |
 | **Gap 2: Lack of History** | Inspections evaluated as disconnected, single-image events. | Persistent relational database linking dam assets, components, inspection cycles, images, and verified annotations. |
 | **Gap 3: Fragile Longitudinal Comparison** | Scale/lighting changes misinterpreted as crack growth. | SIFT/ORB homography alignment, difference maps, area percentage tracking, and uncertainty rejection gates. |
 | **Gap 4: Absence of Quantification** | Raw confidence scores without physical dimensions. | Medial axis skeleton length, maximum aperture width via distance transform, and metric scale calibration. |
@@ -149,6 +150,8 @@ The platform was built and evaluated using empirical dam infrastructure datasets
    uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
    ```
 
+   If `uvicorn` is not on your PATH, run `py -m pip install fastapi "uvicorn[standard]" torch torchvision pillow opencv-python python-multipart` first, then use `py -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload`.
+
 4. **Access the Web Platform:**
    - Open your browser to: **`http://localhost:8000`** (serves the React 19 UI)
    - Interactive Swagger API Documentation: **`http://localhost:8000/docs`**
@@ -156,6 +159,54 @@ The platform was built and evaluated using empirical dam infrastructure datasets
 5. **Default Demonstration Credentials:**
    - **Inspector:** `inspector@hydroinspect.gov.in` / `inspect123`
    - **Administrator:** `admin@hydroinspect.gov.in` / `admin123`
+
+6. **Frontend development server (optional):**
+   ```powershell
+   cd frontend
+   npm.cmd install
+   npm.cmd run dev
+   ```
+
+### Trained Segmentation Models
+
+The AI Defect Analysis page includes the five trained multi-class segmenters stored in `backend/ml/checkpoints/`: U-Net, Attention U-Net, Hybrid CrackTrNet, CrackTrNet, and Combined CrackTrNet Pipeline. Select an image and a model, then use **Run Segmentation** for one model or **Compare All 5** to view every real checkpoint prediction.
+
+The API automatically uses CUDA when PyTorch detects it and otherwise runs on CPU. Inference follows the evaluation pipeline exactly: RGB conversion, 256×256 bilinear resize, `ToTensor`, and ImageNet normalization (`mean=(0.485, 0.456, 0.406)`, `std=(0.229, 0.224, 0.225)`). Output masks retain the training class mapping: background = 0 / black, crack = 1 / red, spalling = 2 / blue.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/segmentation/models` | GET | Lists checkpoints, cached load status, runtime device, and class mapping. |
+| `/api/segmentation/predict` | POST | Multipart `file` and `model_id`; returns mask, overlay, defect percentages, and inference time. |
+| `/api/segmentation/compare` | POST | Multipart `file`; runs all five available trained models on the same image. |
+
+To test all checkpoint loads and predictions directly, with the backend dependencies installed:
+
+```powershell
+py -c "from pathlib import Path; from backend.app.services.segmentation_inference import SegmentationInferenceService; s=SegmentationInferenceService(); image=next(Path('datasets/sample_images').glob('*')); [print(m['name'], s.predict(image, m['id'])['inference_time_ms']) for m in s.available_models() if m['available']]"
+```
+
+### Reproducible ML Training
+
+Training creates a timestamped checkpoint and history file by default, so the active inference checkpoints are preserved. The saved dashboard report distinguishes the checkpoint-selecting validation metrics from the final held-out test metrics.
+
+```powershell
+# Classification: all three architectures, 45 epochs by default
+py backend/ml/train_and_evaluate.py --task classification --epochs 45 --batch-size 16 --amp
+
+# One classification architecture
+py backend/ml/train_and_evaluate.py --task classification --architectures efficientnet_b0 --epochs 45 --batch-size 16 --amp
+
+# Segmentation: all six architectures, including U-Net++
+py backend/ml/train_and_evaluate.py --task segmentation --epochs 45 --batch-size 8 --image-size 256 --loss focal_tversky_dice --amp
+
+# One segmentation architecture, one-epoch smoke test
+py backend/ml/train_and_evaluate.py --task segmentation --architectures unetpp --epochs 1 --batch-size 2 --image-size 128 --run-name smoke --amp
+
+# Model shape, loss, and single backward-pass checks without datasets
+py scripts/test_ml_smoke.py
+```
+
+Use `--replace-checkpoint` only when you intentionally want a newly trained model to replace the legacy checkpoint filename used by inference.
 
 ---
 

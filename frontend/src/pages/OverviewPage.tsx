@@ -95,9 +95,13 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-500">Visible Defects Identified</p>
+            <p className="text-xs font-medium text-slate-500">Detected Defects</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : (stats?.total_defects ?? 0)}</p>
-            <p className="text-[11px] text-rose-600 font-medium mt-1">{stats?.total_defects ? 'Multi-stage verified' : 'No defects detected'}</p>
+            <p className="text-[11px] text-rose-600 font-medium mt-1">
+              {stats?.total_defects
+                ? `${stats.verified_defects} inspector-verified · ${stats.total_defects - stats.verified_defects} awaiting verification`
+                : 'No detections recorded'}
+            </p>
           </div>
           <div className="w-12 h-12 bg-rose-50 rounded-lg flex items-center justify-center text-rose-600">
             <ShieldAlert className="w-6 h-6" />
@@ -106,9 +110,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
 
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-slate-500">Pending Reviews</p>
+            <p className="text-xs font-medium text-slate-500">Inspections Pending Review</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{loading ? '...' : (stats?.pending_reviews ?? 0)}</p>
-            <p className="text-[11px] text-slate-400 mt-1">Inspector audit required</p>
+            <p className="text-[11px] text-slate-400 mt-1">Inspection records awaiting review</p>
           </div>
           <div className="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center text-amber-600">
             <CheckCircle className="w-6 h-6" />

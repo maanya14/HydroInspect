@@ -1,0 +1,492 @@
+[
+  {
+    "accuracy": 0.97,
+    "crack_threshold": 0.35000000000000003,
+    "precision": 0.993006993006993,
+    "recall": 0.9466666666666667,
+    "f1_score": 0.9692832764505119,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.993006993006993,
+        "recall": 0.9466666666666667,
+        "f1": 0.9692832764505119,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9490445859872612,
+        "recall": 0.9933333333333333,
+        "f1": 0.9706840390879479,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        142,
+        8
+      ],
+      [
+        1,
+        149
+      ]
+    ],
+    "epoch": 1,
+    "train_loss": 0.05641292399859854
+  },
+  {
+    "accuracy": 0.9766666666666667,
+    "crack_threshold": 0.45,
+    "precision": 0.9735099337748344,
+    "recall": 0.98,
+    "f1_score": 0.9767441860465116,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9735099337748344,
+        "recall": 0.98,
+        "f1": 0.9767441860465116,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9798657718120806,
+        "recall": 0.9733333333333334,
+        "f1": 0.9765886287625418,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        147,
+        3
+      ],
+      [
+        4,
+        146
+      ]
+    ],
+    "epoch": 2,
+    "train_loss": 0.024820301673108978
+  },
+  {
+    "accuracy": 0.99,
+    "crack_threshold": 0.6000000000000001,
+    "precision": 0.9932885906040269,
+    "recall": 0.9866666666666667,
+    "f1_score": 0.9899665551839465,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9932885906040269,
+        "recall": 0.9866666666666667,
+        "f1": 0.9899665551839465,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9867549668874173,
+        "recall": 0.9933333333333333,
+        "f1": 0.9900332225913622,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        148,
+        2
+      ],
+      [
+        1,
+        149
+      ]
+    ],
+    "epoch": 3,
+    "train_loss": 0.015878645927046558
+  },
+  {
+    "accuracy": 0.99,
+    "crack_threshold": 0.45,
+    "precision": 0.9867549668874173,
+    "recall": 0.9933333333333333,
+    "f1_score": 0.9900332225913622,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9867549668874173,
+        "recall": 0.9933333333333333,
+        "f1": 0.9900332225913622,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9932885906040269,
+        "recall": 0.9866666666666667,
+        "f1": 0.9899665551839465,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        149,
+        1
+      ],
+      [
+        2,
+        148
+      ]
+    ],
+    "epoch": 4,
+    "train_loss": 0.010529907864942548
+  },
+  {
+    "accuracy": 0.9933333333333333,
+    "crack_threshold": 0.4,
+    "precision": 0.9868421052631579,
+    "recall": 1.0,
+    "f1_score": 0.9933774834437086,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9868421052631579,
+        "recall": 1.0,
+        "f1": 0.9933774834437086,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 1.0,
+        "recall": 0.9866666666666667,
+        "f1": 0.9932885906040269,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        150,
+        0
+      ],
+      [
+        2,
+        148
+      ]
+    ],
+    "epoch": 5,
+    "train_loss": 0.013998032372162145
+  },
+  {
+    "accuracy": 0.9933333333333333,
+    "crack_threshold": 0.5,
+    "precision": 0.9868421052631579,
+    "recall": 1.0,
+    "f1_score": 0.9933774834437086,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9868421052631579,
+        "recall": 1.0,
+        "f1": 0.9933774834437086,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 1.0,
+        "recall": 0.9866666666666667,
+        "f1": 0.9932885906040269,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        150,
+        0
+      ],
+      [
+        2,
+        148
+      ]
+    ],
+    "epoch": 6,
+    "train_loss": 0.00821433152496216
+  },
+  {
+    "accuracy": 0.9933333333333333,
+    "crack_threshold": 0.3,
+    "precision": 0.9933333333333333,
+    "recall": 0.9933333333333333,
+    "f1_score": 0.9933333333333333,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9933333333333333,
+        "recall": 0.9933333333333333,
+        "f1": 0.9933333333333333,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9933333333333333,
+        "recall": 0.9933333333333333,
+        "f1": 0.9933333333333333,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        149,
+        1
+      ],
+      [
+        1,
+        149
+      ]
+    ],
+    "epoch": 7,
+    "train_loss": 0.006096067375287281
+  },
+  {
+    "accuracy": 0.9933333333333333,
+    "crack_threshold": 0.5,
+    "precision": 1.0,
+    "recall": 0.9866666666666667,
+    "f1_score": 0.9932885906040269,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 1.0,
+        "recall": 0.9866666666666667,
+        "f1": 0.9932885906040269,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9868421052631579,
+        "recall": 1.0,
+        "f1": 0.9933774834437086,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        148,
+        2
+      ],
+      [
+        0,
+        150
+      ]
+    ],
+    "epoch": 8,
+    "train_loss": 0.00379702655742871
+  },
+  {
+    "accuracy": 0.9933333333333333,
+    "crack_threshold": 0.4,
+    "precision": 0.9933333333333333,
+    "recall": 0.9933333333333333,
+    "f1_score": 0.9933333333333333,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9933333333333333,
+        "recall": 0.9933333333333333,
+        "f1": 0.9933333333333333,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9933333333333333,
+        "recall": 0.9933333333333333,
+        "f1": 0.9933333333333333,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        149,
+        1
+      ],
+      [
+        1,
+        149
+      ]
+    ],
+    "epoch": 9,
+    "train_loss": 0.0024834475430179736
+  },
+  {
+    "accuracy": 0.9833333333333333,
+    "crack_threshold": 0.55,
+    "precision": 0.9801324503311258,
+    "recall": 0.9866666666666667,
+    "f1_score": 0.9833887043189369,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9801324503311258,
+        "recall": 0.9866666666666667,
+        "f1": 0.9833887043189369,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9865771812080537,
+        "recall": 0.98,
+        "f1": 0.9832775919732442,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        148,
+        2
+      ],
+      [
+        3,
+        147
+      ]
+    ],
+    "epoch": 10,
+    "train_loss": 0.009102461607875999
+  },
+  {
+    "accuracy": 0.9866666666666667,
+    "crack_threshold": 0.6500000000000001,
+    "precision": 0.9866666666666667,
+    "recall": 0.9866666666666667,
+    "f1_score": 0.9866666666666667,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9866666666666667,
+        "recall": 0.9866666666666667,
+        "f1": 0.9866666666666667,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9866666666666667,
+        "recall": 0.9866666666666667,
+        "f1": 0.9866666666666667,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        148,
+        2
+      ],
+      [
+        2,
+        148
+      ]
+    ],
+    "epoch": 11,
+    "train_loss": 0.011982260600988021
+  },
+  {
+    "accuracy": 0.9833333333333333,
+    "crack_threshold": 0.35000000000000003,
+    "precision": 0.967741935483871,
+    "recall": 1.0,
+    "f1_score": 0.9836065573770492,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.967741935483871,
+        "recall": 1.0,
+        "f1": 0.9836065573770492,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 1.0,
+        "recall": 0.9666666666666667,
+        "f1": 0.9830508474576272,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        150,
+        0
+      ],
+      [
+        5,
+        145
+      ]
+    ],
+    "epoch": 12,
+    "train_loss": 0.006703953269773463
+  },
+  {
+    "accuracy": 0.99,
+    "crack_threshold": 0.45,
+    "precision": 0.9932885906040269,
+    "recall": 0.9866666666666667,
+    "f1_score": 0.9899665551839465,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9932885906040269,
+        "recall": 0.9866666666666667,
+        "f1": 0.9899665551839465,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9867549668874173,
+        "recall": 0.9933333333333333,
+        "f1": 0.9900332225913622,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        148,
+        2
+      ],
+      [
+        1,
+        149
+      ]
+    ],
+    "epoch": 13,
+    "train_loss": 0.009509470304578178
+  },
+  {
+    "accuracy": 0.99,
+    "crack_threshold": 0.4,
+    "precision": 0.9867549668874173,
+    "recall": 0.9933333333333333,
+    "f1_score": 0.9900332225913622,
+    "per_class": [
+      {
+        "class_name": "crack",
+        "precision": 0.9867549668874173,
+        "recall": 0.9933333333333333,
+        "f1": 0.9900332225913622,
+        "support": 150
+      },
+      {
+        "class_name": "non_crack",
+        "precision": 0.9932885906040269,
+        "recall": 0.9866666666666667,
+        "f1": 0.9899665551839465,
+        "support": 150
+      }
+    ],
+    "confusion_matrix": [
+      [
+        149,
+        1
+      ],
+      [
+        2,
+        148
+      ]
+    ],
+    "epoch": 14,
+    "train_loss": 0.004279620750749018
+  }
+]

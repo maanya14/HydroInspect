@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { Inspection, Asset } from '../types';
 import {
   History, ShieldAlert, GitCompare, FileText, CheckCircle2,
-  Calendar, Layers, Filter, Eye, ChevronRight
+  Calendar, Layers, Filter, Eye, ChevronRight, Trash2
 } from 'lucide-react';
 
 interface InspectionsPageProps {
@@ -21,6 +21,7 @@ export const InspectionsPage: React.FC<InspectionsPageProps> = ({
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAssetId, setSelectedAssetId] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
+  const [deletingInspectionId, setDeletingInspectionId] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([api.getInspections(selectedAssetId), api.getAssets()])
@@ -31,6 +32,24 @@ export const InspectionsPage: React.FC<InspectionsPageProps> = ({
       .catch((err) => console.error('Failed to load inspections', err))
       .finally(() => setLoading(false));
   }, [selectedAssetId]);
+
+  const handleDeleteInspection = async (inspection: Inspection) => {
+    const confirmed = window.confirm(
+      `Permanently delete inspection #${inspection.id} and its associated findings, reports, and comparisons? The dam and component will not be deleted.`
+    );
+    if (!confirmed) return;
+
+    setDeletingInspectionId(inspection.id);
+    try {
+      await api.deleteInspection(inspection.id);
+      setInspections((current) => current.filter((item) => item.id !== inspection.id));
+    } catch (err) {
+      console.error('Failed to delete inspection', err);
+      window.alert(err instanceof Error ? `Could not delete inspection: ${err.message}` : 'Could not delete inspection.');
+    } finally {
+      setDeletingInspectionId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -151,6 +170,15 @@ export const InspectionsPage: React.FC<InspectionsPageProps> = ({
                             className="p-1.5 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded transition"
                           >
                             <FileText className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteInspection(ins)}
+                            title="Delete inspection"
+                            aria-label={`Delete inspection ${ins.id}`}
+                            disabled={deletingInspectionId === ins.id}
+                            className="p-1.5 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded transition disabled:opacity-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>

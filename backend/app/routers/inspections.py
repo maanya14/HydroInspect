@@ -16,10 +16,11 @@ from sqlalchemy.orm import Session
 from backend.app.config import ROOT_DIR, UPLOADS_DIR
 from backend.app.database import get_db
 from backend.app.models.entities import (
-    Inspection, InspectionImage, DetectedDefect, SegmentationResult, DefectMeasurement, Asset, Component, User
+    Inspection, InspectionImage, DetectedDefect, InspectionComparison, Asset, Component, User
 )
 from backend.app.schemas.schemas import InspectionResponse, DefectResponse
 from backend.app.services.cv_service import ComputerVisionService
+from backend.app.services.inspection_persistence import persist_cv_results
 
 router = APIRouter(prefix="/api/inspections", tags=["Inspections"])
 BASE_DIR = ROOT_DIR
@@ -67,6 +68,69 @@ def get_inspection(inspection_id: int, db: Session = Depends(get_db)):
     return ins
 
 
+@router.delete("/{inspection_id}")
+def delete_inspection(inspection_id: int, db: Session = Depends(get_db)):
+    inspection = db.query(Inspection).filter(Inspection.id == inspection_id).first()
+    if not inspection:
+        raise HTTPException(status_code=404, detail="Inspection record not found")
+
+    upload_files = set()
+    for image in inspection.images:
+        if image.file_path:
+            upload_files.add(image.file_path)
+            image_path = Path(image.file_path)
+            upload_files.add(str(image_path.with_name(f"{image_path.stem}_mask.png")))
+            upload_files.add(str(image_path.with_name(f"{image_path.stem}_overlay.jpg")))
+        if image.segmentation_result:
+            upload_files.add(image.segmentation_result.localization_overlay_path)
+            upload_files.add(image.segmentation_result.mask_path)
+            upload_files.add(image.segmentation_result.overlay_path)
+        if image.thumbnail_path:
+            upload_files.add(image.thumbnail_path)
+        for defect in image.defects:
+            if defect.segmentation:
+                if defect.segmentation.mask_path:
+                    upload_files.add(defect.segmentation.mask_path)
+                if defect.segmentation.overlay_path:
+                    upload_files.add(defect.segmentation.overlay_path)
+
+    for report in inspection.reports:
+        if report.file_path:
+            upload_files.add(report.file_path)
+
+    comparisons = db.query(InspectionComparison).filter(
+        (InspectionComparison.ref_inspection_id == inspection_id)
+        | (InspectionComparison.target_inspection_id == inspection_id)
+    ).all()
+    for comparison in comparisons:
+        if comparison.diff_mask_path:
+            upload_files.add(comparison.diff_mask_path)
+        if comparison.aligned_image_path:
+            upload_files.add(comparison.aligned_image_path)
+        db.delete(comparison)
+
+    db.delete(inspection)
+    db.commit()
+
+    uploads_root = UPLOADS_DIR.resolve()
+    try:
+        for stored_path in upload_files:
+            path = (BASE_DIR / stored_path).resolve()
+            try:
+                path.relative_to(uploads_root)
+            except ValueError:
+                continue
+            if path.is_file():
+                path.unlink()
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Inspection was deleted, but an associated upload file could not be removed: {exc}",
+        ) from exc
+
+    return {"message": f"Inspection {inspection_id} deleted"}
+
+
 @router.post("/upload", response_model=InspectionResponse, status_code=status.HTTP_201_CREATED)
 async def upload_and_inspect(
     asset_id: int = Form(...),
@@ -93,7 +157,7 @@ async def upload_and_inspect(
     # Save uploaded file
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     clean_filename = f"{asset.name.replace(' ', '_')}_{comp.identifier_code}_{timestamp}_{file.filename}"
-    saved_path = UPLOAD_DIR / clean_filename
+    saved_path = UPLOADS_DIR / clean_filename
 
     with open(saved_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
@@ -126,66 +190,15 @@ async def upload_and_inspect(
         inspection_id=new_inspection.id,
         file_path=str(saved_path.relative_to(BASE_DIR)),
         thumbnail_path=str(saved_path.relative_to(BASE_DIR)),
+        width=cv_result.get("image_size", {}).get("width", 640),
+        height=cv_result.get("image_size", {}).get("height", 640),
         is_calibrated=scale_mm_per_pixel is not None and scale_mm_per_pixel > 0,
         scale_mm_per_pixel=scale_mm_per_pixel
     )
     db.add(new_img)
-    db.commit()
-    db.refresh(new_img)
+    db.flush()
 
-    # Create DetectedDefects, Segmentation, Measurements
-    for d in cv_result.get("detections", []):
-        defect = DetectedDefect(
-            image_id=new_img.id,
-            defect_class=d["class_name"],
-            confidence=d["confidence"],
-            bbox_xmin=d["bbox"][0],
-            bbox_ymin=d["bbox"][1],
-            bbox_xmax=d["bbox"][2],
-            bbox_ymax=d["bbox"][3],
-            model_version="DefectDetector-FPN v1.0",
-            inspector_verified=False
-        )
-        db.add(defect)
-        db.commit()
-        db.refresh(defect)
-
-        # Segmentation
-        seg_info = cv_result.get("segmentation", {})
-        seg = SegmentationResult(
-            defect_id=defect.id,
-            mask_path=str(Path(seg_info["mask_path"]).relative_to(BASE_DIR)) if seg_info.get("mask_path") else "",
-            overlay_path=str(Path(seg_info["overlay_path"]).relative_to(BASE_DIR)) if seg_info.get("overlay_path") else "",
-            pixel_count=seg_info.get("pixel_count", 0),
-            iou_score=seg_info.get("mIoU", 88.4),
-            model_architecture=seg_info.get("model_architecture", "HybridCrackTrNet")
-        )
-        db.add(seg)
-
-        # Measurements
-        m = cv_result.get("measurements", {})
-        severity = "Minor (< 0.5mm)"
-        if m.get("metric_max_width_mm"):
-            if m["metric_max_width_mm"] > 2.0:
-                severity = "Critical (> 2.0mm)"
-            elif m["metric_max_width_mm"] >= 0.5:
-                severity = "Moderate (0.5mm - 2.0mm)"
-
-        meas = DefectMeasurement(
-            defect_id=defect.id,
-            pixel_area=m.get("pixel_area", 0),
-            pixel_length=m.get("pixel_length", 0.0),
-            pixel_max_width=m.get("pixel_max_width", 0.0),
-            pixel_mean_width=m.get("pixel_mean_width", 0.0),
-            pixel_perimeter=m.get("pixel_perimeter", 0.0),
-            is_calibrated=m.get("is_calibrated", False),
-            scale_mm_per_pixel=scale_mm_per_pixel,
-            metric_length_mm=m.get("metric_length_mm"),
-            metric_max_width_mm=m.get("metric_max_width_mm"),
-            metric_area_cm2=m.get("metric_area_cm2"),
-            severity_classification=severity
-        )
-        db.add(meas)
+    persist_cv_results(db, new_img, cv_result)
 
     db.commit()
     db.refresh(new_inspection)

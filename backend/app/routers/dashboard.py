@@ -21,6 +21,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     total_components = db.query(Component).count()
     total_inspections = db.query(Inspection).count()
     total_defects = db.query(DetectedDefect).count()
+    verified_defects = db.query(DetectedDefect).filter(DetectedDefect.inspector_verified.is_(True)).count()
     pending_reviews = db.query(Inspection).filter(Inspection.status == "pending_review").count()
 
     # Defect distribution
@@ -70,6 +71,7 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "total_components": total_components,
         "total_inspections": total_inspections,
         "total_defects": total_defects,
+        "verified_defects": verified_defects,
         "pending_reviews": pending_reviews,
         "defect_distribution": defect_dist,
         "severity_distribution": sev_dist,

@@ -71,6 +71,46 @@ export interface DetectedDefect {
   segmentation?: SegmentationResult;
 }
 
+export interface VisionAnalysis {
+  id: number;
+  image_id: number;
+  classifier_model: string;
+  crack_probability: number;
+  non_crack_probability: number;
+  has_visible_defect: boolean;
+  detector_model: string;
+  segmenter_model: string;
+  pipeline_status: string;
+}
+
+export interface VisionClassification {
+  id: number;
+  image_id: number;
+  model_id: string;
+  model_name: string;
+  predicted_class: 'CRACK' | 'NO_CRACK';
+  confidence: number;
+  crack_probability: number;
+  no_crack_probability: number;
+  crack_threshold: number;
+}
+
+export interface ImageSegmentation {
+  id: number;
+  image_id: number;
+  model_id: string;
+  model_name: string;
+  localization_overlay_path: string;
+  mask_path: string;
+  overlay_path: string;
+  pixel_count: number;
+  defect_percentages: { crack: number; spalling: number; total_defect: number };
+  class_pixel_counts: { background: number; crack: number; spalling: number };
+  measurements: Record<string, number | boolean | string | null>;
+  inference_time_ms: number;
+  image_size: { width: number; height: number };
+}
+
 export interface InspectionImage {
   id: number;
   inspection_id: number;
@@ -80,6 +120,9 @@ export interface InspectionImage {
   height: number;
   is_calibrated: boolean;
   scale_mm_per_pixel?: number;
+  vision_analysis?: VisionAnalysis;
+  classifications: VisionClassification[];
+  segmentation_result?: ImageSegmentation;
   defects: DetectedDefect[];
 }
 
@@ -103,6 +146,7 @@ export interface DashboardStats {
   total_components: number;
   total_inspections: number;
   total_defects: number;
+  verified_defects: number;
   pending_reviews: number;
   defect_distribution: Record<string, number>;
   severity_distribution: Record<string, number>;
@@ -174,6 +218,54 @@ export interface AgentResponse {
     citations: string[];
     suggested_actions: string[];
     statutory_safety_disclaimer: string;
+    inspection_id?: number;
+    evidence_media?: Array<{
+      image_id: number;
+      file_path: string;
+      classification?: {
+        classifier_model: string;
+        crack_probability: number;
+        non_crack_probability: number;
+        has_visible_defect: boolean;
+      } | null;
+      classifications?: Array<{
+        model_id: string;
+        model_name: string;
+        predicted_class: 'CRACK' | 'NO_CRACK';
+        confidence: number;
+        crack_probability: number;
+        no_crack_probability: number;
+      }>;
+      localization_overlay_path?: string | null;
+      segmentation_result?: {
+        model_id: string;
+        model_name: string;
+        localization_overlay_path: string;
+        mask_path: string;
+        overlay_path: string;
+        defect_percentages: { crack: number; spalling: number; total_defect: number };
+        class_pixel_counts: { background: number; crack: number; spalling: number };
+        measurements: Record<string, number | boolean | string | null>;
+        inference_time_ms: number;
+      } | null;
+      defects: Array<{
+        id: number;
+        defect_class: string;
+        confidence: number;
+        bbox: number[];
+        mask_path?: string | null;
+        overlay_path?: string | null;
+        pixel_count?: number | null;
+        measurement?: {
+          pixel_length: number;
+          metric_length_mm?: number | null;
+          pixel_max_width: number;
+          metric_max_width_mm?: number | null;
+          severity_classification: string;
+          is_calibrated: boolean;
+        } | null;
+      }>;
+    }>;
   };
   audit_trail: ToolAuditItem[];
   report_generation_available: boolean;
@@ -197,6 +289,50 @@ export interface ModelExperiment {
   mAP50?: number;
   mAP50_95?: number;
   checkpoint_file: string;
+  best_epoch?: number;
+  train_loss?: number;
+  best_validation_defect_mIoU?: number;
+  best_validation_dice?: number;
+  metric_scope?: string;
   confusion_matrix?: Record<string, number>;
   per_class?: Record<string, any>;
+}
+
+export interface SegmentationModel {
+  id: string;
+  name: string;
+  checkpoint: string;
+  available: boolean;
+  loaded: boolean;
+}
+
+export interface SegmentationPrediction {
+  model_id: string;
+  model_name: string;
+  mask_url: string;
+  overlay_url: string;
+  defect_percentages: { crack: number; spalling: number; total_defect: number };
+  class_pixel_counts: { background: number; crack: number; spalling: number };
+  inference_time_ms: number;
+  image_size: { width: number; height: number };
+}
+
+export interface ClassificationPerClass {
+  class_name: string;
+  precision: number;
+  recall: number;
+  f1: number;
+  support: number;
+}
+
+export interface ClassificationEpochRecord {
+  epoch: number;
+  train_loss: number;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1_score: number;
+  crack_threshold: number;
+  per_class: ClassificationPerClass[];
+  confusion_matrix: number[][];
 }

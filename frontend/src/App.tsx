@@ -61,6 +61,11 @@ export const App: React.FC = () => {
             initialAssetId={activeAssetId}
             initialComponentId={activeComponentId}
             onNavigateToReport={handleNavigateToReport}
+            onNavigateToCopilot={(id) => {
+              setActiveReportInspectionId(id);
+              setCurrentTab('copilot');
+            }}
+            onNavigateToAssets={() => setCurrentTab('assets')}
           />
         );
       case 'comparison':
@@ -68,7 +73,12 @@ export const App: React.FC = () => {
       case 'assistant':
         return <TechnicalAIAssistantPage />;
       case 'copilot':
-        return <AgenticCopilotPage onNavigateToReport={handleNavigateToReport} />;
+        return (
+          <AgenticCopilotPage
+            onNavigateToReport={handleNavigateToReport}
+            onNavigateToAssets={() => setCurrentTab('assets')}
+          />
+        );
       case 'reports':
         return <ReportsPage initialInspectionId={activeReportInspectionId} />;
       case 'evaluation':

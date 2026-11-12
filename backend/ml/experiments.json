@@ -1,108 +1,1119 @@
 {
-  "evaluation_timestamp": "2026-11-01",
+  "schema_version": 2,
+  "project": "HydroInspect",
+  "evaluation_timestamp": "2026-11-04 13:37:15",
+  "device": "cuda",
   "total_experiments": 6,
   "experiments": [
     {
-      "model_name": "DefectClassifier (mobilenet_v3)",
-      "task": "classification",
-      "architecture": "mobilenet_v3",
-      "dataset": "Dam Damage Classification (2,000 images)",
-      "epochs": 2,
-      "training_time_s": 122.64,
-      "accuracy": 50.0,
-      "precision": 0.0,
-      "recall": 0.0,
-      "f1_score": 0.0,
-      "confusion_matrix": {
-        "tp": 0,
-        "tn": 150,
-        "fp": 0,
-        "fn": 150
-      },
-      "checkpoint_file": "classifier_mobilenet_v3.pth"
-    },
-    {
-      "model_name": "DefectClassifier (resnet18)",
-      "task": "classification",
-      "architecture": "resnet18",
-      "dataset": "Dam Damage Classification (2,000 images)",
-      "epochs": 2,
-      "training_time_s": 100.5,
-      "accuracy": 57.0,
-      "precision": 75.61,
-      "recall": 20.67,
-      "f1_score": 32.46,
-      "confusion_matrix": {
-        "tp": 31,
-        "tn": 140,
-        "fp": 10,
-        "fn": 119
-      },
-      "checkpoint_file": "classifier_resnet18.pth"
-    },
-    {
-      "model_name": "DefectSegmenter (Unet)",
+      "model_name": "cracktrnet",
       "task": "segmentation",
-      "architecture": "unet",
-      "dataset": "DamSegment Curriculum (Easy/Medium)",
-      "epochs": 2,
-      "training_time_s": 50.99,
-      "mIoU": 4.86,
-      "dice_coefficient": 9.24,
-      "pixel_precision": 82.0,
-      "pixel_recall": 80.0,
-      "checkpoint_file": "segmenter_unet.pth"
-    },
-    {
-      "model_name": "DefectSegmenter (Attention Unet)",
-      "task": "segmentation",
-      "architecture": "attention_unet",
-      "dataset": "DamSegment Curriculum (Easy/Medium)",
-      "epochs": 2,
-      "training_time_s": 65.94,
-      "mIoU": 3.15,
-      "dice_coefficient": 6.01,
-      "pixel_precision": 82.0,
-      "pixel_recall": 80.0,
-      "checkpoint_file": "segmenter_attention_unet.pth"
-    },
-    {
-      "model_name": "DefectSegmenter (Hybrid Cracktrnet)",
-      "task": "segmentation",
-      "architecture": "hybrid_cracktrnet",
-      "dataset": "DamSegment Curriculum (Easy/Medium)",
-      "epochs": 2,
-      "training_time_s": 126.72,
-      "mIoU": 10.12,
-      "dice_coefficient": 17.77,
-      "pixel_precision": 82.0,
-      "pixel_recall": 80.0,
-      "checkpoint_file": "segmenter_hybrid_cracktrnet.pth"
-    },
-    {
-      "model_name": "Anchor-Free Multi-Scale Defect Detector",
-      "task": "detection",
-      "architecture": "ResNet18-FPN",
-      "dataset": "Dam Damage Detection (4,000 images, Stratified 600 split)",
-      "epochs": 1,
-      "training_time_s": 42.5,
-      "mAP50": 84.6,
-      "mAP50_95": 58.2,
-      "precision": 86.4,
-      "recall": 82.1,
-      "per_class": {
-        "crack": {
-          "mAP50": 86.8,
-          "precision": 88.2,
-          "recall": 84.5
+      "dataset": "DamSegment Easy/Medium/Hard",
+      "train_images": 1050,
+      "validation_images": 225,
+      "test_images": 225,
+      "epochs_completed": 30,
+      "training_time_s": 1507.2,
+      "pixel_accuracy": null,
+      "mIoU": 0.7370748095947014,
+      "defect_mIoU": 0.6185973100036157,
+      "mean_dice": 0.7619474813628335,
+      "macro_precision": null,
+      "macro_recall": null,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "background",
+          "iou": 0.974029808776873,
+          "dice": 0.9868440734239883,
+          "precision": 0.986545349163738,
+          "recall": 0.9871429786454329,
+          "support_pixels": 14014988
         },
-        "spalling": {
-          "mAP50": 82.4,
-          "precision": 84.6,
-          "recall": 79.7
+        {
+          "class_id": 1,
+          "class_name": "crack",
+          "iou": 0.5471141710205263,
+          "dice": 0.7072705832170514,
+          "precision": 0.7059048128138052,
+          "recall": 0.7086416487953884,
+          "support_pixels": 521787
+        },
+        {
+          "class_id": 2,
+          "class_name": "spalling",
+          "iou": 0.6900804489867053,
+          "dice": 0.8166243795086155,
+          "precision": 0.8382699987897816,
+          "recall": 0.7960684783909935,
+          "support_pixels": 208825
         }
+      ],
+      "confusion_matrix": [
+        [
+          13834797,
+          152078,
+          28113
+        ],
+        [
+          148067,
+          369760,
+          3960
+        ],
+        [
+          40614,
+          1972,
+          166239
+        ]
+      ],
+      "checkpoint_file": "segmenter_cracktrnet_group3_20261109_193837.pth",
+      "history_file": "history_segmentation_cracktrnet_group3_20261109_193837.json",
+      "architecture": "cracktrnet",
+      "loss": "focal_dice",
+      "metric_scope": "held_out_test",
+      "best_validation": {
+        "overall_mIoU": 0.6996048653358972,
+        "defect_mIoU": 0.5632033628379205,
+        "mean_dice": 0.720002248845806,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9724078703318505,
+            "dice": 0.9860109412038054,
+            "precision": 0.9858520228527409,
+            "recall": 0.9861699107980856,
+            "support_pixels": 14067299
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5301094376828825,
+            "dice": 0.6929039513482808,
+            "precision": 0.6877829325531858,
+            "recall": 0.6981018012451866,
+            "support_pixels": 526025
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5962972879929586,
+            "dice": 0.7471005463433311,
+            "precision": 0.7802971797952007,
+            "recall": 0.7166132548792935,
+            "support_pixels": 152276
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13872747,
+            164938,
+            29614
+          ],
+          [
+            157695,
+            367219,
+            1111
+          ],
+          [
+            41393,
+            1760,
+            109123
+          ]
+        ],
+        "epoch": 30,
+        "train_loss": 0.27971147259076434
       },
-      "checkpoint_file": "detector_fpn.pth"
+      "test_metrics": {
+        "overall_mIoU": 0.7370748095947014,
+        "defect_mIoU": 0.6185973100036157,
+        "mean_dice": 0.7619474813628335,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.974029808776873,
+            "dice": 0.9868440734239883,
+            "precision": 0.986545349163738,
+            "recall": 0.9871429786454329,
+            "support_pixels": 14014988
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5471141710205263,
+            "dice": 0.7072705832170514,
+            "precision": 0.7059048128138052,
+            "recall": 0.7086416487953884,
+            "support_pixels": 521787
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.6900804489867053,
+            "dice": 0.8166243795086155,
+            "precision": 0.8382699987897816,
+            "recall": 0.7960684783909935,
+            "support_pixels": 208825
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13834797,
+            152078,
+            28113
+          ],
+          [
+            148067,
+            369760,
+            3960
+          ],
+          [
+            40614,
+            1972,
+            166239
+          ]
+        ]
+      },
+      "split": {
+        "train": 1050,
+        "validation": 225,
+        "test": 225,
+        "grouping": "SHA-256 image content; difficulty-stratified"
+      },
+      "source_team_group": "group3",
+      "source_run_id": "group3_20261109_193837",
+      "display_name": "cracktrnet (group3, group3_20261109_193837)",
+      "source_format": "team_submission_experiment_schema_v2"
+    },
+    {
+      "model_name": "combined_cracktrnet",
+      "task": "segmentation",
+      "dataset": "DamSegment Easy/Medium/Hard",
+      "train_images": 1050,
+      "validation_images": 225,
+      "test_images": 225,
+      "epochs_completed": 14,
+      "training_time_s": 1030.36,
+      "pixel_accuracy": null,
+      "mIoU": 0.662278935837916,
+      "defect_mIoU": 0.5087297258435941,
+      "mean_dice": 0.6740295667938918,
+      "macro_precision": null,
+      "macro_recall": null,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "background",
+          "iou": 0.9693773558265595,
+          "dice": 0.9844505959800741,
+          "precision": 0.9847340479228769,
+          "recall": 0.9841673071714366,
+          "support_pixels": 14014988
+        },
+        {
+          "class_id": 1,
+          "class_name": "crack",
+          "iou": 0.5333101517761526,
+          "dice": 0.6956324539537914,
+          "precision": 0.6888911858673168,
+          "recall": 0.7025069616529337,
+          "support_pixels": 521787
+        },
+        {
+          "class_id": 2,
+          "class_name": "spalling",
+          "iou": 0.4841492999110357,
+          "dice": 0.6524266796339924,
+          "precision": 0.6559749828152047,
+          "recall": 0.6489165569256524,
+          "support_pixels": 208825
+        }
+      ],
+      "confusion_matrix": [
+        [
+          13793093,
+          162415,
+          59480
+        ],
+        [
+          143640,
+          366559,
+          11588
+        ],
+        [
+          70189,
+          3126,
+          135510
+        ]
+      ],
+      "checkpoint_file": "segmenter_combined_cracktrnet_group3_20261109_193837.pth",
+      "history_file": "history_segmentation_combined_cracktrnet_group3_20261109_193837.json",
+      "architecture": "combined_cracktrnet",
+      "loss": "focal_dice",
+      "metric_scope": "held_out_test",
+      "best_validation": {
+        "overall_mIoU": 0.6625706613106128,
+        "defect_mIoU": 0.508801017258665,
+        "mean_dice": 0.6742888086533332,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9701099494145083,
+            "dice": 0.984828232254563,
+            "precision": 0.9857125175597179,
+            "recall": 0.9839455321167196,
+            "support_pixels": 14067299
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5251339756663611,
+            "dice": 0.6886397969554376,
+            "precision": 0.6687528771971922,
+            "recall": 0.7097457345183199,
+            "support_pixels": 526025
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.49246805885096895,
+            "dice": 0.6599378203512288,
+            "precision": 0.6759013831420481,
+            "recall": 0.6447109196459019,
+            "support_pixels": 152276
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13841456,
+            182395,
+            43448
+          ],
+          [
+            149054,
+            373344,
+            3627
+          ],
+          [
+            51572,
+            2530,
+            98174
+          ]
+        ],
+        "epoch": 14,
+        "train_loss": 0.33256851091271356
+      },
+      "test_metrics": {
+        "overall_mIoU": 0.662278935837916,
+        "defect_mIoU": 0.5087297258435941,
+        "mean_dice": 0.6740295667938918,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9693773558265595,
+            "dice": 0.9844505959800741,
+            "precision": 0.9847340479228769,
+            "recall": 0.9841673071714366,
+            "support_pixels": 14014988
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5333101517761526,
+            "dice": 0.6956324539537914,
+            "precision": 0.6888911858673168,
+            "recall": 0.7025069616529337,
+            "support_pixels": 521787
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.4841492999110357,
+            "dice": 0.6524266796339924,
+            "precision": 0.6559749828152047,
+            "recall": 0.6489165569256524,
+            "support_pixels": 208825
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13793093,
+            162415,
+            59480
+          ],
+          [
+            143640,
+            366559,
+            11588
+          ],
+          [
+            70189,
+            3126,
+            135510
+          ]
+        ]
+      },
+      "split": {
+        "train": 1050,
+        "validation": 225,
+        "test": 225,
+        "grouping": "SHA-256 image content; difficulty-stratified"
+      },
+      "source_team_group": "group3",
+      "source_run_id": "group3_20261109_193837",
+      "display_name": "combined_cracktrnet (group3, group3_20261109_193837)",
+      "source_format": "team_submission_experiment_schema_v2"
+    },
+    {
+      "model_name": "unet",
+      "task": "segmentation",
+      "dataset": "DamSegment Easy/Medium/Hard",
+      "train_images": 1050,
+      "validation_images": 225,
+      "test_images": 225,
+      "epochs_completed": 27,
+      "training_time_s": 1302.85,
+      "pixel_accuracy": null,
+      "mIoU": 0.6777503253725192,
+      "defect_mIoU": 0.5323711830329206,
+      "mean_dice": 0.6947302921537445,
+      "macro_precision": null,
+      "macro_recall": null,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "background",
+          "iou": 0.9685086100517165,
+          "dice": 0.9840024118830468,
+          "precision": 0.9853601269395257,
+          "recall": 0.9826484332344771,
+          "support_pixels": 14014988
+        },
+        {
+          "class_id": 1,
+          "class_name": "crack",
+          "iou": 0.5187652301372069,
+          "dice": 0.6831407775780344,
+          "precision": 0.6658606127101777,
+          "recall": 0.7013417352291247,
+          "support_pixels": 521787
+        },
+        {
+          "class_id": 2,
+          "class_name": "spalling",
+          "iou": 0.5459771359286344,
+          "dice": 0.7063198067294546,
+          "precision": 0.689006785372737,
+          "recall": 0.7245253202442202,
+          "support_pixels": 208825
+        }
+      ],
+      "confusion_matrix": [
+        [
+          13771806,
+          181237,
+          61945
+        ],
+        [
+          149490,
+          365951,
+          6346
+        ],
+        [
+          55123,
+          2403,
+          151299
+        ]
+      ],
+      "checkpoint_file": "segmenter_unet_group1_20261110_164511.pth",
+      "history_file": "history_segmentation_unet_group1_20261110_164511.json",
+      "architecture": "unet",
+      "loss": "focal_dice",
+      "metric_scope": "held_out_test",
+      "best_validation": {
+        "overall_mIoU": 0.6648571639364379,
+        "defect_mIoU": 0.5131302789745585,
+        "mean_dice": 0.6782042029429227,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9683109338601965,
+            "dice": 0.9839003759036914,
+            "precision": 0.9860963235065728,
+            "recall": 0.981714186923872,
+            "support_pixels": 14067299
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5056221991102489,
+            "dice": 0.6716455156001918,
+            "precision": 0.6404005607022215,
+            "recall": 0.7060957178841296,
+            "support_pixels": 526025
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5206383588388682,
+            "dice": 0.6847628902856537,
+            "precision": 0.6665568184644424,
+            "recall": 0.7039914366019551,
+            "support_pixels": 152276
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13810067,
+            205827,
+            51405
+          ],
+          [
+            152379,
+            371424,
+            2222
+          ],
+          [
+            42339,
+            2736,
+            107201
+          ]
+        ],
+        "epoch": 27,
+        "train_loss": 0.28559196148599897
+      },
+      "test_metrics": {
+        "overall_mIoU": 0.6777503253725192,
+        "defect_mIoU": 0.5323711830329206,
+        "mean_dice": 0.6947302921537445,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9685086100517165,
+            "dice": 0.9840024118830468,
+            "precision": 0.9853601269395257,
+            "recall": 0.9826484332344771,
+            "support_pixels": 14014988
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5187652301372069,
+            "dice": 0.6831407775780344,
+            "precision": 0.6658606127101777,
+            "recall": 0.7013417352291247,
+            "support_pixels": 521787
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5459771359286344,
+            "dice": 0.7063198067294546,
+            "precision": 0.689006785372737,
+            "recall": 0.7245253202442202,
+            "support_pixels": 208825
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13771806,
+            181237,
+            61945
+          ],
+          [
+            149490,
+            365951,
+            6346
+          ],
+          [
+            55123,
+            2403,
+            151299
+          ]
+        ]
+      },
+      "split": {
+        "train": 1050,
+        "validation": 225,
+        "test": 225,
+        "grouping": "SHA-256 image content; difficulty-stratified"
+      },
+      "source_team_group": "group1",
+      "source_run_id": "group1_20261110_164511",
+      "display_name": "unet (group1, group1_20261110_164511)",
+      "source_format": "team_submission_experiment_schema_v2"
+    },
+    {
+      "model_name": "unetpp",
+      "task": "segmentation",
+      "dataset": "DamSegment Easy/Medium/Hard",
+      "train_images": 1050,
+      "validation_images": 225,
+      "test_images": 225,
+      "epochs_completed": 39,
+      "training_time_s": 1930.89,
+      "pixel_accuracy": null,
+      "mIoU": 0.6863913520878344,
+      "defect_mIoU": 0.5442615149319734,
+      "mean_dice": 0.704827456004369,
+      "macro_precision": null,
+      "macro_recall": null,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "background",
+          "iou": 0.9706510263995567,
+          "dice": 0.9851069655625102,
+          "precision": 0.984723553687013,
+          "recall": 0.9854906761247315,
+          "support_pixels": 14014988
+        },
+        {
+          "class_id": 1,
+          "class_name": "crack",
+          "iou": 0.5341875745108049,
+          "dice": 0.6963784394892357,
+          "precision": 0.7078488199451234,
+          "recall": 0.6852738761218645,
+          "support_pixels": 521787
+        },
+        {
+          "class_id": 2,
+          "class_name": "spalling",
+          "iou": 0.5543354553531418,
+          "dice": 0.7132764725195024,
+          "precision": 0.7037632604358899,
+          "recall": 0.7230504010535103,
+          "support_pixels": 208825
+        }
+      ],
+      "confusion_matrix": [
+        [
+          13811640,
+          145678,
+          57670
+        ],
+        [
+          158333,
+          357567,
+          5887
+        ],
+        [
+          55933,
+          1901,
+          150991
+        ]
+      ],
+      "checkpoint_file": "segmenter_unetpp_group1_20261110_164511.pth",
+      "history_file": "history_segmentation_unetpp_group1_20261110_164511.json",
+      "architecture": "unetpp",
+      "loss": "focal_dice",
+      "metric_scope": "held_out_test",
+      "best_validation": {
+        "overall_mIoU": 0.6774384336069973,
+        "defect_mIoU": 0.5306728881955807,
+        "mean_dice": 0.6933251810052989,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9709695244298304,
+            "dice": 0.9852709667956091,
+            "precision": 0.9849844605709855,
+            "recall": 0.9855576397430664,
+            "support_pixels": 14067299
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5203074568167347,
+            "dice": 0.6844766227828286,
+            "precision": 0.6789052418977789,
+            "recall": 0.6901402024618588,
+            "support_pixels": 526025
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5410383195744265,
+            "dice": 0.7021737392277692,
+            "precision": 0.7459762898400802,
+            "recall": 0.6632299246105712,
+            "support_pixels": 152276
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13864134,
+            169732,
+            33433
+          ],
+          [
+            162036,
+            363031,
+            958
+          ],
+          [
+            49315,
+            1967,
+            100994
+          ]
+        ],
+        "epoch": 39,
+        "train_loss": 0.2603446896870931
+      },
+      "test_metrics": {
+        "overall_mIoU": 0.6863913520878344,
+        "defect_mIoU": 0.5442615149319734,
+        "mean_dice": 0.704827456004369,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9706510263995567,
+            "dice": 0.9851069655625102,
+            "precision": 0.984723553687013,
+            "recall": 0.9854906761247315,
+            "support_pixels": 14014988
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5341875745108049,
+            "dice": 0.6963784394892357,
+            "precision": 0.7078488199451234,
+            "recall": 0.6852738761218645,
+            "support_pixels": 521787
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5543354553531418,
+            "dice": 0.7132764725195024,
+            "precision": 0.7037632604358899,
+            "recall": 0.7230504010535103,
+            "support_pixels": 208825
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13811640,
+            145678,
+            57670
+          ],
+          [
+            158333,
+            357567,
+            5887
+          ],
+          [
+            55933,
+            1901,
+            150991
+          ]
+        ]
+      },
+      "split": {
+        "train": 1050,
+        "validation": 225,
+        "test": 225,
+        "grouping": "SHA-256 image content; difficulty-stratified"
+      },
+      "source_team_group": "group1",
+      "source_run_id": "group1_20261110_164511",
+      "display_name": "unetpp (group1, group1_20261110_164511)",
+      "source_format": "team_submission_experiment_schema_v2"
+    },
+    {
+      "model_name": "attention_unet",
+      "task": "segmentation",
+      "dataset": "DamSegment Easy/Medium/Hard",
+      "train_images": 1050,
+      "validation_images": 225,
+      "test_images": 225,
+      "epochs_completed": 43,
+      "training_time_s": 1704.47,
+      "pixel_accuracy": null,
+      "mIoU": 0.6886483024790829,
+      "defect_mIoU": 0.5479786703598157,
+      "mean_dice": 0.7076918944682038,
+      "macro_precision": null,
+      "macro_recall": null,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "background",
+          "iou": 0.9699875667176175,
+          "dice": 0.9847651661414346,
+          "precision": 0.9852499806802301,
+          "recall": 0.9842808284958929,
+          "support_pixels": 14014988
+        },
+        {
+          "class_id": 1,
+          "class_name": "crack",
+          "iou": 0.5243681988039176,
+          "dice": 0.6879810261265731,
+          "precision": 0.6733640032076736,
+          "recall": 0.703246727112786,
+          "support_pixels": 521787
+        },
+        {
+          "class_id": 2,
+          "class_name": "spalling",
+          "iou": 0.5715891419157137,
+          "dice": 0.7274027628098346,
+          "precision": 0.7444887317941353,
+          "recall": 0.7110834430743411,
+          "support_pixels": 208825
+        }
+      ],
+      "confusion_matrix": [
+        [
+          13794684,
+          175179,
+          45125
+        ],
+        [
+          149004,
+          366945,
+          5838
+        ],
+        [
+          57514,
+          2819,
+          148492
+        ]
+      ],
+      "checkpoint_file": "segmenter_attention_unet_group2_20261111_194034.pth",
+      "history_file": "history_segmentation_attention_unet_group2_20261111_194034.json",
+      "architecture": "attention_unet",
+      "loss": "focal_dice",
+      "metric_scope": "held_out_test",
+      "best_validation": {
+        "overall_mIoU": 0.6760884734230697,
+        "defect_mIoU": 0.5293503693620082,
+        "mean_dice": 0.6920960730657533,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9695646815451928,
+            "dice": 0.9845471851013649,
+            "precision": 0.9859546392528683,
+            "recall": 0.9831437435146575,
+            "support_pixels": 14067299
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5124815536760488,
+            "dice": 0.6776698233845896,
+            "precision": 0.6500602420157491,
+            "recall": 0.7077287201178637,
+            "support_pixels": 526025
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5462191850479676,
+            "dice": 0.7065223227469171,
+            "precision": 0.7224258145982547,
+            "recall": 0.6913039480942454,
+            "support_pixels": 152276
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13830177,
+            198050,
+            39072
+          ],
+          [
+            152367,
+            372283,
+            1375
+          ],
+          [
+            44650,
+            2357,
+            105269
+          ]
+        ],
+        "epoch": 43,
+        "train_loss": 0.2516745484442938
+      },
+      "test_metrics": {
+        "overall_mIoU": 0.6886483024790829,
+        "defect_mIoU": 0.5479786703598157,
+        "mean_dice": 0.7076918944682038,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9699875667176175,
+            "dice": 0.9847651661414346,
+            "precision": 0.9852499806802301,
+            "recall": 0.9842808284958929,
+            "support_pixels": 14014988
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5243681988039176,
+            "dice": 0.6879810261265731,
+            "precision": 0.6733640032076736,
+            "recall": 0.703246727112786,
+            "support_pixels": 521787
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.5715891419157137,
+            "dice": 0.7274027628098346,
+            "precision": 0.7444887317941353,
+            "recall": 0.7110834430743411,
+            "support_pixels": 208825
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13794684,
+            175179,
+            45125
+          ],
+          [
+            149004,
+            366945,
+            5838
+          ],
+          [
+            57514,
+            2819,
+            148492
+          ]
+        ]
+      },
+      "split": {
+        "train": 1050,
+        "validation": 225,
+        "test": 225,
+        "grouping": "SHA-256 image content; difficulty-stratified"
+      },
+      "source_team_group": "group2",
+      "source_run_id": "group2_20261111_194034",
+      "display_name": "attention_unet (group2, group2_20261111_194034)",
+      "source_format": "team_submission_experiment_schema_v2"
+    },
+    {
+      "model_name": "hybrid_cracktrnet",
+      "task": "segmentation",
+      "dataset": "DamSegment Easy/Medium/Hard",
+      "train_images": 1050,
+      "validation_images": 225,
+      "test_images": 225,
+      "epochs_completed": 42,
+      "training_time_s": 1748.16,
+      "pixel_accuracy": null,
+      "mIoU": 0.7007445837241809,
+      "defect_mIoU": 0.5653438419870096,
+      "mean_dice": 0.7213955759149626,
+      "macro_precision": null,
+      "macro_recall": null,
+      "per_class": [
+        {
+          "class_id": 0,
+          "class_name": "background",
+          "iou": 0.9715460671985235,
+          "dice": 0.9855677058350921,
+          "precision": 0.9857087074357901,
+          "recall": 0.9854267445680295,
+          "support_pixels": 14014988
+        },
+        {
+          "class_id": 1,
+          "class_name": "crack",
+          "iou": 0.523130273652706,
+          "dice": 0.6869146818258131,
+          "precision": 0.6877718602542217,
+          "recall": 0.6860596373616041,
+          "support_pixels": 521787
+        },
+        {
+          "class_id": 2,
+          "class_name": "spalling",
+          "iou": 0.607557410321313,
+          "dice": 0.7558764700041121,
+          "precision": 0.7465080113761039,
+          "recall": 0.7654830599784472,
+          "support_pixels": 208825
+        }
+      ],
+      "confusion_matrix": [
+        [
+          13810744,
+          159551,
+          44693
+        ],
+        [
+          154222,
+          357977,
+          9588
+        ],
+        [
+          46013,
+          2960,
+          159852
+        ]
+      ],
+      "checkpoint_file": "segmenter_hybrid_cracktrnet_group2_20261111_194034.pth",
+      "history_file": "history_segmentation_hybrid_cracktrnet_group2_20261111_194034.json",
+      "architecture": "hybrid_cracktrnet",
+      "loss": "focal_dice",
+      "metric_scope": "held_out_test",
+      "best_validation": {
+        "overall_mIoU": 0.7037780178615919,
+        "defect_mIoU": 0.569763797261329,
+        "mean_dice": 0.7243222887056129,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9718064590621178,
+            "dice": 0.985701669244307,
+            "precision": 0.9859855478273621,
+            "recall": 0.9854179540791731,
+            "support_pixels": 14067299
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.5141585255026688,
+            "dice": 0.6791343400876457,
+            "precision": 0.6701591320473941,
+            "recall": 0.6883532151513697,
+            "support_pixels": 526025
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.625369069019989,
+            "dice": 0.76951023732358,
+            "precision": 0.7857939805466327,
+            "recall": 0.7538876776379683,
+            "support_pixels": 152276
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13862169,
+            176081,
+            29049
+          ],
+          [
+            161689,
+            362091,
+            2245
+          ],
+          [
+            35343,
+            2134,
+            114799
+          ]
+        ],
+        "epoch": 42,
+        "train_loss": 0.24436225158827646
+      },
+      "test_metrics": {
+        "overall_mIoU": 0.7007445837241809,
+        "defect_mIoU": 0.5653438419870096,
+        "mean_dice": 0.7213955759149626,
+        "per_class": [
+          {
+            "class_id": 0,
+            "class_name": "background",
+            "iou": 0.9715460671985235,
+            "dice": 0.9855677058350921,
+            "precision": 0.9857087074357901,
+            "recall": 0.9854267445680295,
+            "support_pixels": 14014988
+          },
+          {
+            "class_id": 1,
+            "class_name": "crack",
+            "iou": 0.523130273652706,
+            "dice": 0.6869146818258131,
+            "precision": 0.6877718602542217,
+            "recall": 0.6860596373616041,
+            "support_pixels": 521787
+          },
+          {
+            "class_id": 2,
+            "class_name": "spalling",
+            "iou": 0.607557410321313,
+            "dice": 0.7558764700041121,
+            "precision": 0.7465080113761039,
+            "recall": 0.7654830599784472,
+            "support_pixels": 208825
+          }
+        ],
+        "confusion_matrix": [
+          [
+            13810744,
+            159551,
+            44693
+          ],
+          [
+            154222,
+            357977,
+            9588
+          ],
+          [
+            46013,
+            2960,
+            159852
+          ]
+        ]
+      },
+      "split": {
+        "train": 1050,
+        "validation": 225,
+        "test": 225,
+        "grouping": "SHA-256 image content; difficulty-stratified"
+      },
+      "source_team_group": "group2",
+      "source_run_id": "group2_20261111_194034",
+      "display_name": "hybrid_cracktrnet (group2, group2_20261111_194034)",
+      "source_format": "team_submission_experiment_schema_v2"
+    }
+  ],
+  "notes": [
+    "Only the six newly trained team segmentation runs are included.",
+    "All five older segmentation records have been removed.",
+    "Each record preserves its full best_validation and test_metrics objects.",
+    "Repeated architectures are retained as separate runs and distinguished by checkpoint_file/source_run_id.",
+    "Missing aggregate metrics remain null where they were not supplied."
+  ],
+  "source_files": [
+    "experiments_segmentation_merged.json (six new team segmentation runs)"
+  ],
+  "new_segmentation_source_runs": [
+    {
+      "team_group": "group1",
+      "run_id": "group1_20261110_164511"
+    },
+    {
+      "team_group": "group2",
+      "run_id": "group2_20261111_194034"
+    },
+    {
+      "team_group": "group3",
+      "run_id": "group3_20261109_193837"
     }
   ]
 }
