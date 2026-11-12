@@ -52,7 +52,6 @@ def persist_cv_results(db: Session, image: InspectionImage, result: dict[str, An
         image_id=image.id,
         model_id=segmentation["model_id"],
         model_name=segmentation["model_name"],
-        localization_overlay_path=_relative_path(result["localization"]["overlay_path"]),
         mask_path=_relative_path(segmentation["mask_path"]),
         overlay_path=_relative_path(segmentation["overlay_path"]),
         pixel_count=counts["crack"] + counts["spalling"],

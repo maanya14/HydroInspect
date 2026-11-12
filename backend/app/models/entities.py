@@ -155,7 +155,6 @@ class ImageSegmentation(Base):
     image_id = Column(Integer, ForeignKey("inspection_images.id"), nullable=False, unique=True)
     model_id = Column(String(100), nullable=False)
     model_name = Column(String(150), nullable=False)
-    localization_overlay_path = Column(String(500), nullable=False)
     mask_path = Column(String(500), nullable=False)
     overlay_path = Column(String(500), nullable=False)
     pixel_count = Column(Integer, nullable=False)

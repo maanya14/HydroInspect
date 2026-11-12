@@ -81,8 +81,8 @@ def delete_inspection(inspection_id: int, db: Session = Depends(get_db)):
             image_path = Path(image.file_path)
             upload_files.add(str(image_path.with_name(f"{image_path.stem}_mask.png")))
             upload_files.add(str(image_path.with_name(f"{image_path.stem}_overlay.jpg")))
+            upload_files.add(str(image_path.with_name(f"{image_path.stem}_localization.jpg")))
         if image.segmentation_result:
-            upload_files.add(image.segmentation_result.localization_overlay_path)
             upload_files.add(image.segmentation_result.mask_path)
             upload_files.add(image.segmentation_result.overlay_path)
         if image.thumbnail_path:

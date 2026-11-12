@@ -95,18 +95,32 @@ export interface VisionClassification {
   crack_threshold: number;
 }
 
+export interface ImageSegmentationMeasurements {
+  pixel_area: number;
+  pixel_length: number;
+  pixel_max_width: number;
+  pixel_mean_width?: number;
+  pixel_perimeter?: number;
+  is_calibrated: boolean;
+  scale_mm_per_pixel?: number | null;
+  metric_length_mm?: number | null;
+  metric_max_width_mm?: number | null;
+  metric_area_cm2?: number | null;
+  calibration_status?: string;
+  bounding_box?: number[];
+}
+
 export interface ImageSegmentation {
   id: number;
   image_id: number;
   model_id: string;
   model_name: string;
-  localization_overlay_path: string;
   mask_path: string;
   overlay_path: string;
   pixel_count: number;
   defect_percentages: { crack: number; spalling: number; total_defect: number };
   class_pixel_counts: { background: number; crack: number; spalling: number };
-  measurements: Record<string, number | boolean | string | null>;
+  measurements: ImageSegmentationMeasurements;
   inference_time_ms: number;
   image_size: { width: number; height: number };
 }
@@ -240,7 +254,6 @@ export interface AgentResponse {
       segmentation_result?: {
         model_id: string;
         model_name: string;
-        localization_overlay_path: string;
         mask_path: string;
         overlay_path: string;
         defect_percentages: { crack: number; spalling: number; total_defect: number };

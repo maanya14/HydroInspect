@@ -21,16 +21,27 @@ export const InspectionsPage: React.FC<InspectionsPageProps> = ({
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAssetId, setSelectedAssetId] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [deletingInspectionId, setDeletingInspectionId] = useState<number | null>(null);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError(null);
     Promise.all([api.getInspections(selectedAssetId), api.getAssets()])
       .then(([insList, assetList]) => {
+        if (!active) return;
         setInspections(insList);
         setAssets(assetList);
       })
-      .catch((err) => console.error('Failed to load inspections', err))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        console.error('Failed to load inspections', err);
+        if (active) setLoadError(err instanceof Error ? err.message : 'Failed to load inspection records.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, [selectedAssetId]);
 
   const handleDeleteInspection = async (inspection: Inspection) => {
@@ -95,10 +106,16 @@ export const InspectionsPage: React.FC<InspectionsPageProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {inspections.length > 0 ? (
+              {loading ? (
+                <tr><td colSpan={8} className="py-12 text-center text-slate-400">Loading inspection records…</td></tr>
+              ) : loadError ? (
+                <tr><td colSpan={8} role="alert" className="py-12 text-center text-rose-600">Could not load inspection records: {loadError}</td></tr>
+              ) : inspections.length > 0 ? (
                 inspections.map((ins) => {
-                  const firstDefect = ins.images?.[0]?.defects?.[0];
-                  const meas = firstDefect?.measurement;
+                  const image = ins.images?.[0];
+                  const firstDefect = image?.defects?.[0];
+                  const meas = firstDefect?.measurement ?? image?.segmentation_result?.measurements;
+                  const usesWholeImageMask = !firstDefect?.measurement && Boolean(image?.segmentation_result);
                   return (
                     <tr key={ins.id} className="hover:bg-slate-50/70 transition">
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">#{ins.id}</td>
@@ -127,11 +144,14 @@ export const InspectionsPage: React.FC<InspectionsPageProps> = ({
                         {meas ? (
                           <div>
                             <span className="font-semibold text-slate-800">
-                              {meas.metric_max_width_mm ? `${meas.metric_max_width_mm} mm` : `${meas.pixel_max_width} px`}
+                              {typeof meas.metric_max_width_mm === 'number' ? `${meas.metric_max_width_mm} mm` : `${meas.pixel_max_width} px`}
                             </span>
                             <span className="text-[10px] text-slate-400 block">
-                              Length: {meas.metric_length_mm ? `${meas.metric_length_mm} mm` : `${meas.pixel_length} px`}
+                              Length: {typeof meas.metric_length_mm === 'number' ? `${meas.metric_length_mm} mm` : `${meas.pixel_length} px`}
                             </span>
+                            {usesWholeImageMask && (
+                              <span className="text-[10px] text-slate-400 block">Whole-image segmentation mask</span>
+                            )}
                           </div>
                         ) : (
                           <span className="text-slate-400">—</span>

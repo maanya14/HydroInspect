@@ -609,9 +609,9 @@ export const AgenticCopilotPage: React.FC<AgenticCopilotPageProps> = ({ onNaviga
 
                 {/* Viewport for image */}
                 <div className="relative bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center max-h-[380px] border border-slate-800">
-                  {displayMode === 'overlay' && primaryEvidence.segmentation_result?.localization_overlay_path && (
+                  {displayMode === 'overlay' && primaryEvidence.localization_overlay_path && (
                     <img
-                      src={`/${primaryEvidence.segmentation_result.localization_overlay_path}`}
+                      src={`/${primaryEvidence.localization_overlay_path}`}
                       alt="Generic defect localization boxes"
                       className="object-contain max-h-[380px] w-full"
                     />
@@ -623,7 +623,7 @@ export const AgenticCopilotPage: React.FC<AgenticCopilotPageProps> = ({ onNaviga
                       className="object-contain max-h-[380px] w-full bg-black"
                     />
                   )}
-                  {(displayMode === 'original' || (displayMode === 'overlay' && !primaryEvidence.segmentation_result?.localization_overlay_path) || (displayMode === 'mask' && !primaryEvidence.segmentation_result?.mask_path)) && primaryEvidence.file_path && (
+                  {(displayMode === 'original' || (displayMode === 'overlay' && !primaryEvidence.localization_overlay_path) || (displayMode === 'mask' && !primaryEvidence.segmentation_result?.mask_path)) && primaryEvidence.file_path && (
                     <img
                       src={`/${primaryEvidence.file_path}`}
                       alt="Concrete Surface"

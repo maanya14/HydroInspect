@@ -196,7 +196,10 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
   const classificationResults = activeImage?.classifications ?? [];
   const detections = activeImage?.defects ?? [];
   const savedSegmentation = activeImage?.segmentation_result;
-  const segmentationMeasurements = segmentationResult?.model_id === savedSegmentation?.model_id
+  const localizationOverlayPath = activeImage?.file_path
+    ? `/${activeImage.file_path.replace(/\.[^/.]+$/, '_localization.jpg')}`
+    : undefined;
+  const segmentationMeasurements = savedSegmentation && segmentationResult?.model_id === savedSegmentation.model_id
     ? savedSegmentation.measurements
     : undefined;
 
@@ -477,9 +480,9 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                   <h4 id="defect-localization" className="text-xs font-bold text-slate-800 uppercase tracking-wider">Defect Localization</h4>
                   <p className="text-[11px] text-slate-500 mt-1">Generic detector boxes and scores; the detector does not assign crack or spalling classes.</p>
                 </div>
-                {activeImage?.segmentation_result?.localization_overlay_path && (
+                {localizationOverlayPath && (
                   <img
-                    src={`/${activeImage.segmentation_result.localization_overlay_path}`}
+                    src={localizationOverlayPath}
                     alt="Generic defect bounding boxes"
                     className="rounded-lg border border-slate-200 w-full max-h-[360px] object-contain bg-slate-950"
                   />

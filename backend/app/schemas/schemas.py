@@ -184,7 +184,6 @@ class ImageSegmentationResponse(BaseModel):
     image_id: int
     model_id: str
     model_name: str
-    localization_overlay_path: str
     mask_path: str
     overlay_path: str
     pixel_count: int

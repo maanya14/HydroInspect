@@ -19,6 +19,7 @@ Enforces:
 
 import time
 import json
+from pathlib import Path
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
@@ -216,11 +217,12 @@ class AgenticInspectionCopilot:
                     }
                     for prediction in img.classifications
                 ],
-                "localization_overlay_path": img.segmentation_result.localization_overlay_path if img.segmentation_result else None,
+                "localization_overlay_path": str(
+                    Path(img.file_path).with_name(f"{Path(img.file_path).stem}_localization.jpg")
+                ) if img.file_path else None,
                 "segmentation_result": {
                     "model_id": img.segmentation_result.model_id,
                     "model_name": img.segmentation_result.model_name,
-                    "localization_overlay_path": img.segmentation_result.localization_overlay_path,
                     "mask_path": img.segmentation_result.mask_path,
                     "overlay_path": img.segmentation_result.overlay_path,
                     "defect_percentages": img.segmentation_result.defect_percentages,
