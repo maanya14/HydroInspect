@@ -4,12 +4,12 @@ Registers repeat observations of the same dam component, computes visual
 difference maps, evaluates defect area progression, and flags alignment uncertainty.
 """
 
-import os
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 import cv2
+import numpy as np
 
 from backend.app.config import ROOT_DIR, UPLOADS_DIR
 from backend.app.database import get_db
@@ -27,6 +27,30 @@ def get_registration_engine():
     if _registration_engine is None:
         _registration_engine = InspectionRegistrationEngine(min_match_count=15)
     return _registration_engine
+
+
+def _load_defect_mask(image_record: InspectionImage) -> Optional[np.ndarray]:
+    mask_paths = []
+    if image_record.segmentation_result:
+        mask_paths.append(image_record.segmentation_result.mask_path)
+    if image_record.defects and image_record.defects[0].segmentation:
+        mask_paths.append(image_record.defects[0].segmentation.mask_path)
+
+    for stored_path in mask_paths:
+        mask_path = BASE_DIR / stored_path
+        if not mask_path.is_file():
+            continue
+        mask = cv2.imread(str(mask_path), cv2.IMREAD_UNCHANGED)
+        if mask is None:
+            continue
+        if mask.ndim == 2:
+            return mask
+
+        color = mask[:, :, :3]
+        if np.array_equal(color[:, :, 0], color[:, :, 1]) and np.array_equal(color[:, :, 1], color[:, :, 2]):
+            return cv2.cvtColor(color, cv2.COLOR_BGR2GRAY)
+        return np.any(color != 0, axis=2).astype(np.uint8) * 255
+    return None
 
 
 @router.post("/align", response_model=ComparisonResponse)
@@ -56,18 +80,10 @@ def align_and_compare_inspections(
     img_ref = cv2.imread(str(ref_path))
     img_target = cv2.imread(str(target_path))
 
-    # Load masks if available
-    mask_ref = None
-    if ref_img_record.defects and ref_img_record.defects[0].segmentation:
-        m_path = BASE_DIR / ref_img_record.defects[0].segmentation.mask_path
-        if m_path.exists():
-            mask_ref = cv2.imread(str(m_path), cv2.IMREAD_GRAYSCALE)
-
-    mask_target = None
-    if target_img_record.defects and target_img_record.defects[0].segmentation:
-        m_path = BASE_DIR / target_img_record.defects[0].segmentation.mask_path
-        if m_path.exists():
-            mask_target = cv2.imread(str(m_path), cv2.IMREAD_GRAYSCALE)
+    # Prefer the independent full-image segmentation masks; older inspections
+    # may only have per-detection masks.
+    mask_ref = _load_defect_mask(ref_img_record)
+    mask_target = _load_defect_mask(target_img_record)
 
     # Run feature registration
     reg_result = engine.align_and_compare(
@@ -83,12 +99,12 @@ def align_and_compare_inspections(
     aligned_rel = None
 
     if reg_result.get("difference_map") is not None:
-        diff_path = UPLOAD_DIR / f"{stem}_diff.png"
+        diff_path = UPLOADS_DIR / f"{stem}_diff.png"
         cv2.imwrite(str(diff_path), reg_result["difference_map"])
         diff_mask_rel = str(diff_path.relative_to(BASE_DIR))
 
     if reg_result.get("aligned_prev_image") is not None:
-        aligned_path = UPLOAD_DIR / f"{stem}_aligned.jpg"
+        aligned_path = UPLOADS_DIR / f"{stem}_aligned.jpg"
         cv2.imwrite(str(aligned_path), reg_result["aligned_prev_image"])
         aligned_rel = str(aligned_path.relative_to(BASE_DIR))
 
