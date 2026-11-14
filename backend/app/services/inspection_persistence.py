@@ -65,12 +65,12 @@ def persist_cv_results(db: Session, image: InspectionImage, result: dict[str, An
     for detection in result["detections"]:
         db.add(DetectedDefect(
             image_id=image.id,
-            defect_class="DEFECT",
+            defect_class=detection["class_name"],
             confidence=detection["confidence"],
             bbox_xmin=detection["bbox"][0],
             bbox_ymin=detection["bbox"][1],
             bbox_xmax=detection["bbox"][2],
             bbox_ymax=detection["bbox"][3],
-            model_version="DefectDetector-FPN generic localization",
+            model_version=result["localization"]["model_name"],
             inspector_verified=False,
         ))

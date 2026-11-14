@@ -1,0 +1,55 @@
+{
+  "experiment_name": "hydroinspect_yolov8s_baseline",
+  "task": "object_detection",
+  "architecture": "YOLOv8s",
+  "status": "completed",
+  "dataset": "DamSegment Damage Detection",
+  "num_images": 4000,
+  "box_counts": {
+    "0": 39056,
+    "1": 4982
+  },
+  "class_names": [
+    "class_0",
+    "class_1"
+  ],
+  "image_size": 640,
+  "epochs_requested": 100,
+  "epochs_completed": 100,
+  "batch_size": 8,
+  "seed": 42,
+  "split": {
+    "train": 2800,
+    "validation": 600,
+    "test": 600
+  },
+  "split_fingerprint_sha256": "c5e3d83c7c110322e78426b9749b176bcbfcd8e41736dfece80a6ad32fc117a4",
+  "training_time_seconds": 7449.537812709808,
+  "test_metrics": {
+    "model": "YOLOv8s baseline",
+    "split": "held_out_test",
+    "test_images": 600,
+    "precision_macro": 0.7008887834653126,
+    "recall_macro": 0.6633181744356018,
+    "f1_from_macro_precision_recall": 0.6815861268527097,
+    "map50": 0.7078743859603983,
+    "map50_95": 0.4229746969724065,
+    "per_class_ap50": [
+      0.6798992430742608,
+      0.7358495288465359
+    ],
+    "per_class_map50_95": [
+      0.40713797217793574,
+      0.4388114217668774
+    ],
+    "class_names": [
+      "class_0",
+      "class_1"
+    ],
+    "training_time_seconds": 7449.537812709808,
+    "split_fingerprint_sha256": "c5e3d83c7c110322e78426b9749b176bcbfcd8e41736dfece80a6ad32fc117a4",
+    "checkpoint": "/content/drive/MyDrive/HydroInspect_Detection_Results/runs/yolov8s_baseline/weights/best.pt"
+  },
+  "checkpoint_file": "/content/drive/MyDrive/HydroInspect_Detection_Results/runs/yolov8s_baseline/weights/best.pt",
+  "history_file": "/content/drive/MyDrive/HydroInspect_Detection_Results/history_detection_yolov8s.json"
+}

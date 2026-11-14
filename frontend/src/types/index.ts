@@ -311,6 +311,66 @@ export interface ModelExperiment {
   per_class?: Record<string, any>;
 }
 
+export interface DetectionBenchmarkMetricSet {
+  precision: number | null;
+  recall: number | null;
+  map50: number | null;
+  map50_95: number | null;
+}
+
+export interface DetectionBenchmarkHistoryPoint {
+  epoch: number;
+  train_box_loss: number | null;
+  train_classification_loss: number | null;
+  train_dfl_loss: number | null;
+  validation_box_loss: number | null;
+  validation_classification_loss: number | null;
+  validation_dfl_loss: number | null;
+  precision: number | null;
+  recall: number | null;
+  map50: number | null;
+  map50_95: number | null;
+}
+
+export interface DetectionBenchmarkVisualization {
+  title: string;
+  available: boolean;
+  url: string | null;
+  message: string | null;
+}
+
+export interface DetectionBenchmarkModel {
+  id: string;
+  model_name: string;
+  architecture: string;
+  parameters: number | null;
+  parameter_message: string | null;
+  test_metrics: DetectionBenchmarkMetricSet;
+  metric_scope: string | null;
+  test_images: number | null;
+  split_fingerprint_sha256: string | null;
+  training_epochs: number | null;
+  training_time_s: number | null;
+  checkpoint_file: string | null;
+  checkpoint_available: boolean;
+  validation_metrics: DetectionBenchmarkMetricSet | null;
+  validation_epoch: number | null;
+  history: DetectionBenchmarkHistoryPoint[];
+  visualizations: Record<string, DetectionBenchmarkVisualization>;
+}
+
+export interface DetectionBenchmarkResponse {
+  models: DetectionBenchmarkModel[];
+  comparison: {
+    comparable: boolean;
+    reason: string;
+    winners: Record<string, { title: string; model_ids: string[] }>;
+  };
+  experiment_source: string | null;
+  source_files: Record<string, { available: boolean; used?: boolean; path?: string }>;
+  message: string | null;
+}
+
 export interface SegmentationModel {
   id: string;
   name: string;
@@ -328,6 +388,26 @@ export interface SegmentationPrediction {
   class_pixel_counts: { background: number; crack: number; spalling: number };
   inference_time_ms: number;
   image_size: { width: number; height: number };
+}
+
+export interface DefectDetection {
+  class_id: number;
+  class_name: string;
+  confidence: number;
+  bbox: [number, number, number, number];
+  bbox_pixels: [number, number, number, number];
+}
+
+export interface DetectionPrediction {
+  model_id: string;
+  model_name: string;
+  checkpoint: string;
+  class_mapping: Record<string, string>;
+  detections: DefectDetection[];
+  detection_count: number;
+  annotated_image_url: string;
+  image_size: { width: number; height: number };
+  inference_time_ms: number;
 }
 
 export interface ClassificationPerClass {

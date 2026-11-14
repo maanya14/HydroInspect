@@ -179,7 +179,7 @@ class DetectedDefect(Base):
     bbox_ymin = Column(Float, nullable=False)
     bbox_xmax = Column(Float, nullable=False)
     bbox_ymax = Column(Float, nullable=False)
-    model_version = Column(String(100), default="DefectDetector-FPN v1.0")
+    model_version = Column(String(100), default="YOLOv8s")
     inspector_verified = Column(Boolean, default=False)
     inspector_comment = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

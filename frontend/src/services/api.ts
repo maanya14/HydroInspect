@@ -1,7 +1,7 @@
 import {
   User, Asset, Component, Inspection, DashboardStats,
   ComparisonResult, RAGResponse, AgentResponse, ModelExperiment, SegmentationModel, SegmentationPrediction,
-  ClassificationEpochRecord
+  ClassificationEpochRecord, DetectionPrediction, DetectionBenchmarkResponse
 } from '../types';
 
 const API_BASE = '/api';
@@ -183,6 +183,12 @@ export const api = {
     return res.json();
   },
 
+  async getDetectionBenchmark(): Promise<DetectionBenchmarkResponse> {
+    const res = await fetch(`${API_BASE}/models/detection-benchmark`);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
   async getCurriculumBenchmark(): Promise<any> {
     const res = await fetch(`${API_BASE}/models/curriculum-benchmark`);
     if (!res.ok) throw new Error('Failed to fetch curriculum benchmark');
@@ -221,6 +227,14 @@ export const api = {
     const form = new FormData();
     form.append('file', file);
     const res = await fetch(`${API_BASE}/segmentation/compare`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  async detectDefects(file: File): Promise<DetectionPrediction> {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/detection/predict`, { method: 'POST', body: form });
     if (!res.ok) throw new Error(await res.text());
     return res.json();
   }

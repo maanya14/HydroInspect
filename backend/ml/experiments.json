@@ -3,7 +3,7 @@
   "project": "HydroInspect",
   "evaluation_timestamp": "2026-11-04 13:37:15",
   "device": "cuda",
-  "total_experiments": 6,
+  "total_experiments": 8,
   "experiments": [
     {
       "model_name": "cracktrnet",
@@ -1090,6 +1090,132 @@
       "source_run_id": "group2_20261111_194034",
       "display_name": "hybrid_cracktrnet (group2, group2_20261111_194034)",
       "source_format": "team_submission_experiment_schema_v2"
+    },
+    {
+      "model_name": "yolov8s_baseline",
+      "display_name": "YOLOv8s Baseline",
+      "task": "object_detection",
+      "architecture": "YOLOv8s",
+      "experiment_name": "hydroinspect_yolov8s_baseline",
+      "status": "completed",
+      "dataset": "DamSegment Damage Detection",
+      "train_images": 2800,
+      "validation_images": 600,
+      "test_images": 600,
+      "epochs_completed": 100,
+      "training_time_s": 7449.537812709808,
+      "image_size": 640,
+      "batch_size": 8,
+      "seed": 42,
+      "class_names": [
+        "class_0",
+        "class_1"
+      ],
+      "box_counts": {
+        "0": 39056,
+        "1": 4982
+      },
+      "precision_macro": 0.7008887834653126,
+      "recall_macro": 0.6633181744356018,
+      "f1_score": 0.6815861268527097,
+      "mAP50": 0.7078743859603983,
+      "mAP50_95": 0.4229746969724065,
+      "per_class_ap50": [
+        0.6798992430742608,
+        0.7358495288465359
+      ],
+      "per_class_map50_95": [
+        0.40713797217793574,
+        0.4388114217668774
+      ],
+      "metric_scope": "held_out_test",
+      "test_metrics": {
+        "model": "YOLOv8s baseline",
+        "split": "held_out_test",
+        "test_images": 600,
+        "precision_macro": 0.7008887834653126,
+        "recall_macro": 0.6633181744356018,
+        "f1_from_macro_precision_recall": 0.6815861268527097,
+        "map50": 0.7078743859603983,
+        "map50_95": 0.4229746969724065,
+        "per_class_ap50": [
+          0.6798992430742608,
+          0.7358495288465359
+        ],
+        "per_class_map50_95": [
+          0.40713797217793574,
+          0.4388114217668774
+        ],
+        "class_names": [
+          "class_0",
+          "class_1"
+        ],
+        "training_time_seconds": 7449.537812709808,
+        "split_fingerprint_sha256": "c5e3d83c7c110322e78426b9749b176bcbfcd8e41736dfece80a6ad32fc117a4",
+        "checkpoint": "/content/drive/MyDrive/HydroInspect_Detection_Results/runs/yolov8s_baseline/weights/best.pt"
+      },
+      "split": {
+        "train": 2800,
+        "validation": 600,
+        "test": 600
+      },
+      "split_fingerprint_sha256": "c5e3d83c7c110322e78426b9749b176bcbfcd8e41736dfece80a6ad32fc117a4",
+      "checkpoint_file": "yolov8s_baseline_best.pt",
+      "history_file": "history_detection_yolov8s.json",
+      "source_experiment_file": "experiments_detection_yolov8s.json",
+      "source_checkpoint_path": "/content/drive/MyDrive/HydroInspect_Detection_Results/runs/yolov8s_baseline/weights/best.pt"
+    },
+    {
+      "model_name": "yolodew_small_wiou",
+      "display_name": "YOLO-DEW (YOLOv8s + proposed enhancements)",
+      "task": "object_detection",
+      "architecture": "YOLO-DEW",
+      "experiment_name": "yolodew_small_wiou",
+      "status": "completed",
+      "dataset": "DamSegment Damage Detection",
+      "epochs_completed": 100,
+      "training_time_s": 8883.92,
+      "image_size": 640,
+      "batch_size": 8,
+      "seed": 42,
+      "optimizer": "AdamW",
+      "class_names": [
+        "class_0",
+        "class_1"
+      ],
+      "metric_scope": "validation_only",
+      "best_validation": {
+        "epoch": 99,
+        "precision": 0.68806,
+        "recall": 0.63746,
+        "mAP50": 0.6905,
+        "mAP50_95": 0.39886,
+        "selection_criterion": "highest validation mAP50-95 in results.csv"
+      },
+      "final_epoch_validation": {
+        "epoch": 100,
+        "precision": 0.68636,
+        "recall": 0.63641,
+        "mAP50": 0.69033,
+        "mAP50_95": 0.39877
+      },
+      "checkpoint_file": "best.pt",
+      "training_config_file": "args.yaml",
+      "history_file": "results.csv",
+      "evaluation_artifacts": [
+        "BoxF1_curve.png",
+        "BoxP_curve.png",
+        "BoxPR_curve.png",
+        "BoxR_curve.png",
+        "confusion_matrix.png",
+        "confusion_matrix_normalized.png"
+      ],
+      "test_metrics": null,
+      "notes": [
+        "Validation metrics are taken from results.csv; the best epoch is selected by maximum validation mAP50-95.",
+        "No separate held-out test metrics JSON was supplied for YOLO-DEW, so test_metrics is null.",
+        "The uploaded args.yaml specifies yolov8s_dew.yaml and AdamW with the proposed loss/hyperparameter settings."
+      ]
     }
   ],
   "notes": [
@@ -1097,10 +1223,17 @@
     "All five older segmentation records have been removed.",
     "Each record preserves its full best_validation and test_metrics objects.",
     "Repeated architectures are retained as separate runs and distinguished by checkpoint_file/source_run_id.",
-    "Missing aggregate metrics remain null where they were not supplied."
+    "Missing aggregate metrics remain null where they were not supplied.",
+    "Added the completed YOLOv8s baseline object-detection experiment from experiments_detection_yolov8s.json. The six new segmentation runs were preserved; older segmentation runs were not reintroduced.",
+    "Added YOLO-DEW as a validation-only object-detection experiment using results.csv and args.yaml. No held-out YOLO-DEW test metrics were supplied; test_metrics is null. Existing YOLOv8s baseline and six new segmentation runs were preserved."
   ],
   "source_files": [
-    "experiments_segmentation_merged.json (six new team segmentation runs)"
+    "experiments_segmentation_merged.json (six new team segmentation runs)",
+    "experiments_detection_yolov8s.json",
+    "args.yaml (YOLO-DEW training configuration)",
+    "results.csv (YOLO-DEW training/validation history)",
+    "best.pt (YOLO-DEW trained checkpoint)",
+    "YOLO-DEW evaluation curve and confusion-matrix images"
   ],
   "new_segmentation_source_runs": [
     {

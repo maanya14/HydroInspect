@@ -6,6 +6,7 @@ import {
   TrendingUp, BarChart3, AlertCircle, Sparkles
 } from 'lucide-react';
 import { ClassificationHistorySection } from '../components/ClassificationHistorySection';
+import { DetectionBenchmarkSection } from '../components/DetectionBenchmarkSection';
 
 export const ResearchEvaluationPage: React.FC = () => {
   const [experiments, setExperiments] = useState<ModelExperiment[]>([]);
@@ -30,7 +31,6 @@ export const ResearchEvaluationPage: React.FC = () => {
 
   const classificationExps = experiments.filter((e) => e.task === 'classification');
   const segmentationExps = experiments.filter((e) => e.task === 'segmentation');
-  const detectionExps = experiments.filter((e) => e.task === 'detection');
   const formatPercent = (value?: number) => (
     typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(2)}%` : '—'
   );
@@ -185,59 +185,7 @@ export const ResearchEvaluationPage: React.FC = () => {
         <p className="text-[11px] text-slate-500">New runs display held-out test metrics separately from the best validation epoch used for checkpoint selection. Legacy rows show the recorded training-history values until retrained.</p>
       </div>
 
-      {/* 3. Detection Benchmarks Table – only shown when detection data exists */}
-      {detectionExps.length > 0 && (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">C. Multi-Scale Defect Detection</h3>
-            <p className="text-[11px] text-slate-500">Anchor-Free Feature Pyramid Network on Dam Damage Detection Dataset</p>
-          </div>
-          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100">
-            IoU NMS Gated
-          </span>
-        </div>
-
-        {detectionExps.map((det, idx) => (
-          <div key={idx} className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-center">
-                <p className="text-[10px] text-slate-500 font-medium">Detection mAP@50</p>
-                <p className="text-base font-bold text-slate-900 mt-0.5">{det.mAP50}%</p>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-center">
-                <p className="text-[10px] text-slate-500 font-medium">mAP@50-95</p>
-                <p className="text-base font-bold text-slate-900 mt-0.5">{det.mAP50_95}%</p>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-center">
-                <p className="text-[10px] text-slate-500 font-medium">Precision</p>
-                <p className="text-base font-bold text-slate-900 mt-0.5">{det.precision}%</p>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-center">
-                <p className="text-[10px] text-slate-500 font-medium">Recall</p>
-                <p className="text-base font-bold text-slate-900 mt-0.5">{det.recall}%</p>
-              </div>
-            </div>
-
-            {det.per_class && (
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs">
-                <span className="font-semibold text-slate-800 block mb-1.5">Per-Class Breakdown:</span>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <span className="font-medium text-slate-700">Structural Crack: </span>
-                    <span className="font-bold text-slate-900">mAP50: {det.per_class.crack?.mAP50}%</span> (Precision: {det.per_class.crack?.precision}%, Recall: {det.per_class.crack?.recall}%)
-                  </div>
-                  <div>
-                    <span className="font-medium text-slate-700">Concrete Spalling: </span>
-                    <span className="font-bold text-slate-900">mAP50: {det.per_class.spalling?.mAP50}%</span> (Precision: {det.per_class.spalling?.precision}%, Recall: {det.per_class.spalling?.recall}%)
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-      )}
+      <DetectionBenchmarkSection />
 
       {/* 4. DamSegment Curriculum Benchmark */}
       {curriculumData?.models?.length > 0 && (

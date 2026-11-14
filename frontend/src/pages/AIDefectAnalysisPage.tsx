@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import { Asset, Component, Inspection, SegmentationModel, SegmentationPrediction } from '../types';
+import {
+  Asset, Component, DetectionPrediction, Inspection, SegmentationModel, SegmentationPrediction
+} from '../types';
 import {
   Upload, ShieldAlert,
   Sliders, Ruler, RefreshCw, FileText, Check, ArrowRight
@@ -43,6 +45,8 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
   const [segmentationResult, setSegmentationResult] = useState<SegmentationPrediction | null>(null);
   const [comparisonResults, setComparisonResults] = useState<SegmentationPrediction[]>([]);
   const [segmentationLoading, setSegmentationLoading] = useState(false);
+  const [detectionResult, setDetectionResult] = useState<DetectionPrediction | null>(null);
+  const [detectionLoading, setDetectionLoading] = useState(false);
 
   // Studio Display Mode: 'overlay' | 'original' | 'mask'
   const [displayMode, setDisplayMode] = useState<'overlay' | 'original' | 'mask'>('overlay');
@@ -114,6 +118,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
       setCurrentInspection(null);
       setSegmentationResult(null);
       setComparisonResults([]);
+      setDetectionResult(null);
     }
   };
 
@@ -177,6 +182,21 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
       alert(`Segmentation failed: ${err.message}`);
     } finally {
       setSegmentationLoading(false);
+    }
+  };
+
+  const handleDetection = async () => {
+    if (!file) {
+      alert('Select an inspection image before running detection.');
+      return;
+    }
+    setDetectionLoading(true);
+    try {
+      setDetectionResult(await api.detectDefects(file));
+    } catch (err: any) {
+      alert(`YOLO detection failed: ${err.message}`);
+    } finally {
+      setDetectionLoading(false);
     }
   };
 
@@ -270,6 +290,11 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                   Compare All 5
                 </button>
               </div>
+              <button onClick={handleDetection} disabled={detectionLoading || !file}
+                className="w-full py-2 rounded bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400 text-white text-xs font-semibold">
+                {detectionLoading ? 'Detecting Defects...' : 'Run YOLOv8s Detection'}
+              </button>
+              <p className="text-[10px] text-slate-500">Detection locates crack and spalling regions; segmentation separately measures defect pixels.</p>
             </div>
 
             <div>
@@ -477,8 +502,10 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
 
               <section className="space-y-3" aria-labelledby="defect-localization">
                 <div>
-                  <h4 id="defect-localization" className="text-xs font-bold text-slate-800 uppercase tracking-wider">Defect Localization</h4>
-                  <p className="text-[11px] text-slate-500 mt-1">Generic detector boxes and scores; the detector does not assign crack or spalling classes.</p>
+                  <h4 id="defect-localization" className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    YOLOv8s Defect Detection · {detections.length} {detections.length === 1 ? 'defect' : 'defects'}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-1">Class-aware bounding boxes locate defects; this is separate from image-level crack classification and pixel segmentation.</p>
                 </div>
                 {localizationOverlayPath && (
                   <img
@@ -544,6 +571,49 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
           )}
         </div>
       </div>
+
+      {detectionResult && (
+        <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                {detectionResult.model_name} Detection Results
+              </h3>
+              <p className="text-xs text-slate-500">
+                {detectionResult.detection_count} {detectionResult.detection_count === 1 ? 'defect' : 'defects'} detected · {detectionResult.inference_time_ms} ms
+              </p>
+            </div>
+            <div className="flex gap-3 text-xs font-medium">
+              <span className="text-orange-700">Crack · class {Object.keys(detectionResult.class_mapping).find((id) => detectionResult.class_mapping[id] === 'crack')}</span>
+              <span className="text-sky-700">Spalling · class {Object.keys(detectionResult.class_mapping).find((id) => detectionResult.class_mapping[id] === 'spalling')}</span>
+            </div>
+          </div>
+          <img
+            src={detectionResult.annotated_image_url}
+            alt="YOLOv8s detections with class labels and confidence scores"
+            className="rounded-lg border border-slate-200 w-full max-h-[520px] object-contain bg-slate-950"
+          />
+          {detectionResult.detections.length > 0 ? (
+            <div className="space-y-2">
+              {detectionResult.detections.map((detection, index) => (
+                <div key={`${detection.class_id}-${index}`} className="flex flex-wrap justify-between gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                  <span className="font-bold text-slate-800 capitalize">
+                    {detection.class_name} · {(detection.confidence * 100).toFixed(1)}% confidence
+                  </span>
+                  <span className="text-slate-600">
+                    Pixels [x1, y1, x2, y2]: [{detection.bbox_pixels.join(', ')}]
+                  </span>
+                  <span className="text-slate-500">
+                    Normalized: [{detection.bbox.map((value) => value.toFixed(3)).join(', ')}]
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">No defects met the YOLOv8s confidence threshold.</p>
+          )}
+        </section>
+      )}
 
       {segmentationResult && (
         <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">

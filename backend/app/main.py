@@ -12,7 +12,8 @@ from backend.app.config import ROOT_DIR, UPLOADS_DIR, DATASETS_DIR
 from backend.app.database import engine, Base, SessionLocal
 from backend.app.seed import seed_database
 from backend.app.routers import (
-    auth, dashboard, assets, inspections, comparison, rag, agent, reports, models_eval, segmentation
+    auth, dashboard, assets, inspections, comparison, rag, agent, reports, models_eval,
+    detection, segmentation
 )
 
 # Create tables
@@ -55,6 +56,7 @@ app.include_router(rag.router)
 app.include_router(agent.router)
 app.include_router(reports.router)
 app.include_router(models_eval.router)
+app.include_router(detection.router)
 app.include_router(segmentation.router)
 
 @app.get("/api/health")

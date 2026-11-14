@@ -107,7 +107,7 @@ graph TD
 
 | Gap | Literature Limitation | HydroInspect Solution |
 |---|---|---|
-| **Gap 1: Isolated Vision Tasks** | Prior papers isolate classification, detection, or segmentation. | Three independent stages on the same image: binary classification, generic bounding-box localization, and three-class pixel segmentation; morphometrics derive from the full segmentation mask. |
+| **Gap 1: Isolated Vision Tasks** | Prior papers isolate classification, detection, or segmentation. | Three independent stages on the same image: binary crack/no-crack classification, YOLOv8s crack/spalling bounding-box detection, and three-class pixel segmentation; morphometrics derive from the full segmentation mask. |
 | **Gap 2: Lack of History** | Inspections evaluated as disconnected, single-image events. | Persistent relational database linking dam assets, components, inspection cycles, images, and verified annotations. |
 | **Gap 3: Fragile Longitudinal Comparison** | Scale/lighting changes misinterpreted as crack growth. | SIFT/ORB homography alignment, difference maps, area percentage tracking, and uncertainty rejection gates. |
 | **Gap 4: Absence of Quantification** | Raw confidence scores without physical dimensions. | Medial axis skeleton length, maximum aperture width via distance transform, and metric scale calibration. |
@@ -227,3 +227,5 @@ Use `--replace-checkpoint` only when you intentionally want a newly trained mode
 | `/api/reports/generate/{id}` | POST | Compiles official civil engineering PDF inspection report |
 | `/api/reports/download/{id}` | GET | Streams downloadable PDF report |
 | `/api/models/experiments` | GET | Returns empirical training metrics and ablation benchmarks |
+| `/api/models/detection-benchmark` | GET | Returns held-out detection metrics, validation history, and available evaluation visualizations |
+| `/api/models/detection-benchmark/visualizations/{model_id}/{visualization_id}` | GET | Streams a saved detection evaluation visualization |

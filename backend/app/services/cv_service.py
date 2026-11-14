@@ -1,9 +1,8 @@
-"""Runs independent image classification, generic localization, and segmentation."""
+"""Runs independent image classification, YOLO detection, and segmentation."""
 
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-import cv2
 import numpy as np
 import torch
 from PIL import Image
@@ -11,9 +10,9 @@ from torchvision import transforms
 
 from backend.app.config import CHECKPOINT_DIR, UPLOADS_DIR
 from backend.app.services.measurement import DefectMeasurementEngine
+from backend.app.services.detection_inference import get_detection_service
 from backend.app.services.segmentation_inference import SegmentationInferenceService
 from backend.ml.classifier import DefectClassifier
-from backend.ml.detector import DefectDetector
 
 
 DEVICE = torch.device("cpu")
@@ -27,14 +26,13 @@ SEGMENTATION_MODEL_ID = "hybrid_cracktrnet"
 class ComputerVisionService:
     def __init__(self):
         self.device = DEVICE
-        self.image_size = 256
         self.classification_transform = transforms.Compose([
             transforms.Resize((224, 224)),
             transforms.ToTensor(),
             transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ])
         self.classifiers = self._load_classifiers()
-        self.detector = self._load_detector()
+        self.detection_service = get_detection_service()
         self.segmentation_service = SegmentationInferenceService()
         self.measurement_engine = DefectMeasurementEngine()
 
@@ -71,20 +69,6 @@ class ComputerVisionService:
             }
         return loaded
 
-    def _load_detector(self) -> DefectDetector:
-        checkpoint_path = CHECKPOINT_DIR / "detector_fpn.pth"
-        if not checkpoint_path.is_file():
-            raise FileNotFoundError("Required detector checkpoint is unavailable: detector_fpn.pth")
-        try:
-            checkpoint = torch.load(checkpoint_path, map_location=self.device, weights_only=False)
-            state_dict = checkpoint.get("state_dict", checkpoint) if isinstance(checkpoint, dict) else checkpoint
-            model = DefectDetector(num_classes=2, pretrained=False).to(self.device)
-            model.load_state_dict(state_dict, strict=True)
-            model.eval()
-        except Exception as exc:
-            raise RuntimeError(f"Could not load detector checkpoint detector_fpn.pth: {exc}") from exc
-        return model
-
     def process_image(
         self,
         image_path: str,
@@ -119,48 +103,12 @@ class ComputerVisionService:
                     "crack_threshold": threshold,
                 })
 
-        detector_image = image.resize(
-            (self.image_size, self.image_size),
-            Image.Resampling.BILINEAR,
-        )
-        detector_tensor = transforms.ToTensor()(detector_image).unsqueeze(0).to(self.device)
-        with torch.inference_mode():
-            raw_detections = self.detector.predict_boxes(detector_tensor, score_thresh=0.25)[0]
-
-        detections = []
-        localization_overlay = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
-        for detection in raw_detections:
-            bbox = [max(0.0, min(1.0, float(value))) for value in detection["bbox"]]
-            if bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
-                continue
-            pixel_bbox = [
-                round(bbox[0] * original_width),
-                round(bbox[1] * original_height),
-                round(bbox[2] * original_width),
-                round(bbox[3] * original_height),
-            ]
-            confidence = float(detection["confidence"])
-            detections.append({
-                "class_name": "DEFECT",
-                "confidence": round(confidence, 4),
-                "bbox": bbox,
-                "bbox_pixels": pixel_bbox,
-            })
-            x1, y1, x2, y2 = pixel_bbox
-            cv2.rectangle(localization_overlay, (x1, y1), (x2, y2), (0, 165, 255), 2)
-            cv2.putText(
-                localization_overlay,
-                f"DEFECT: {confidence * 100:.1f}%",
-                (x1, max(20, y1 - 8)),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.5,
-                (0, 165, 255),
-                2,
-            )
-
         localization_path = UPLOADS_DIR / f"{path.stem}_localization.jpg"
-        if not cv2.imwrite(str(localization_path), localization_overlay):
-            raise OSError(f"Could not write localization overlay to {localization_path}")
+        detection_prediction = self.detection_service.predict(
+            path,
+            annotated_path=localization_path,
+        )
+        detections = detection_prediction["detections"]
 
         segmentation_prediction = self.segmentation_service.predict(path, SEGMENTATION_MODEL_ID)
         mask_path = UPLOADS_DIR / Path(segmentation_prediction["mask_url"]).name
@@ -193,9 +141,11 @@ class ComputerVisionService:
             "image_size": {"width": original_width, "height": original_height},
             "detections": detections,
             "localization": {
-                "model_name": "FPN Defect Detector",
+                "model_name": detection_prediction["model_name"],
                 "overlay_path": str(localization_path),
-                "overlay_url": f"/uploads/{localization_path.name}",
+                "overlay_url": detection_prediction["annotated_image_url"],
+                "detection_count": detection_prediction["detection_count"],
+                "class_mapping": detection_prediction["class_mapping"],
             },
             "segmentation": {
                 **segmentation_prediction,
