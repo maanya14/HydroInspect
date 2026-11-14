@@ -353,6 +353,15 @@ export interface DetectionBenchmarkModel {
   training_time_s: number | null;
   checkpoint_file: string | null;
   checkpoint_available: boolean;
+  training_info: {
+    dataset: string | null;
+    image_size: number | null;
+    batch_size: number | null;
+    optimizer: string | null;
+    seed: number | null;
+    training_config_file: string | null;
+    history_file: string | null;
+  };
   validation_metrics: DetectionBenchmarkMetricSet | null;
   validation_epoch: number | null;
   history: DetectionBenchmarkHistoryPoint[];
@@ -408,6 +417,19 @@ export interface DetectionPrediction {
   annotated_image_url: string;
   image_size: { width: number; height: number };
   inference_time_ms: number;
+}
+
+export interface DetectionModel {
+  id: string;
+  name: string;
+  checkpoint: string;
+  available: boolean;
+  loaded: boolean;
+}
+
+export interface DetectionModelStatus {
+  default_model_id: string;
+  models: DetectionModel[];
 }
 
 export interface ClassificationPerClass {

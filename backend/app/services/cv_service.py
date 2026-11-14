@@ -10,7 +10,7 @@ from torchvision import transforms
 
 from backend.app.config import CHECKPOINT_DIR, UPLOADS_DIR
 from backend.app.services.measurement import DefectMeasurementEngine
-from backend.app.services.detection_inference import get_detection_service
+from backend.app.services.detection_inference import DEFAULT_MODEL_ID, get_detection_service
 from backend.app.services.segmentation_inference import SegmentationInferenceService
 from backend.ml.classifier import DefectClassifier
 
@@ -73,6 +73,7 @@ class ComputerVisionService:
         self,
         image_path: str,
         scale_mm_per_pixel: Optional[float] = None,
+        detection_model_id: str = DEFAULT_MODEL_ID,
     ) -> Dict[str, Any]:
         path = Path(image_path)
         if not path.is_file():
@@ -107,6 +108,7 @@ class ComputerVisionService:
         detection_prediction = self.detection_service.predict(
             path,
             annotated_path=localization_path,
+            model_id=detection_model_id,
         )
         detections = detection_prediction["detections"]
 

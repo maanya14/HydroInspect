@@ -1,6 +1,6 @@
 # Model Benchmarks & Updated Metrics
 
-This document summarizes the empirical performance of the computer‑vision models used in **HydroInspect**. All numbers are based on the official **DamSegment** curriculum splits (Easy / Medium / Hard) and are reported on the held‑out test set.
+This document summarizes the computer-vision evaluation sources used in **HydroInspect**. Metric scope is task- and model-specific; the Research Evaluation page reads detection metrics from `backend/ml/experiments.json` and keeps validation results separate from held-out test results. Missing metrics are shown as unavailable.
 
 ---
 
@@ -15,10 +15,13 @@ This document summarizes the empirical performance of the computer‑vision mode
 ---
 
 ## 2. Object Detection (Crack / Spalling)
-| Model | mAP@0.5 | mAP@0.5:0.95 | Small‑Object AP | Inference (ms / img) |
-|-------|--------|----------------|----------------|---------------------|
-| **Anchor‑Free FPN** (current) | 78.2% | 52.6% | 61.4% | 85 |
-| **YOLO‑DEW** (added) | **84.7%** | **58.9%** | **68.2%** | 62 |
+
+| Model | Checkpoint | Evaluation data |
+|-------|------------|-----------------|
+| **YOLOv8s** | `backend/ml/checkpoints/yolov8s_baseline_best.pt` | Held-out test metrics are recorded in `backend/ml/experiments.json`. |
+| **YOLO-DEW** | `backend/ml/checkpoints/best.pt` | Validation history and best validation metrics are sourced from `backend/ml/detection results/results.csv`; no held-out test metrics were supplied. |
+
+The AI Defect Analysis page lets inspectors choose either detector. Detection outputs class-labelled bounding boxes and confidence scores; segmentation remains a separate pixel-mask task. YOLO-DEW's saved curves and confusion matrices are displayed when their image files exist in the local detection results directory.
 
 ---
 
@@ -34,7 +37,7 @@ This document summarizes the empirical performance of the computer‑vision mode
 ---
 
 ## 4. Ablation & Robustness Summary
-- Adding **YOLO‑DEW** improves detection of small cracks by **~7 pp** AP (small‑object) while reducing latency by ~30 ms.
+- A direct YOLOv8s versus YOLO-DEW performance claim is not made because YOLO-DEW has no recorded held-out test metrics.
 - **CrackTrNet** provides a modest gain over **HybridCrackTrNet** (+0.6 pp Dice) thanks to a deeper transformer bottleneck.
 - The **Combined** pipeline consistently yields the highest segmentation Dice, indicating complementary strengths of the two architectures.
 - All models were evaluated on the **Hard** split (most challenging lighting/scale variations) and retained at least a **3 pp** margin over the Easy split, demonstrating robustness.

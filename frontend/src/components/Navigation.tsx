@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard, ShieldAlert, History, GitCompare,
-  BookOpen, Bot, FileText, Cpu, Landmark, CheckCircle2
+  BookOpen, Bot, FileText, Cpu, Landmark
 } from 'lucide-react';
 
 export type NavTab =
@@ -46,14 +46,6 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
         </div>
       </div>
 
-      {/* Safety Pill */}
-      <div className="px-4 py-2 bg-slate-950/60 border-b border-slate-800/80">
-        <div className="flex items-center space-x-2 text-[11px] text-amber-400/90 font-medium">
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span>Decision Support Mode</span>
-        </div>
-      </div>
-
       {/* Navigation Links */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
@@ -89,9 +81,6 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
         </div>
         <div className="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-500">
           <span>Authority: CWC India</span>
-          <span className="inline-flex items-center text-emerald-400 font-medium">
-            <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
-          </span>
         </div>
       </div>
     </aside>

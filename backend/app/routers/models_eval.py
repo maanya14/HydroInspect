@@ -8,6 +8,7 @@ import os
 import json
 import math
 import re
+import csv
 from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
@@ -26,20 +27,21 @@ CLASSIFICATION_CHECKPOINTS = {
     "resnet18": ("ResNet18", "classifier_resnet18.pth"),
     "efficientnet_b0": ("EfficientNet-B0", "classifier_efficientnet_b0.pth"),
 }
-DETECTION_EXPERIMENT_FILE = BACKEND_DIR / "ml" / "experiments_detection_yolov8s.json"
+LEGACY_DETECTION_EXPERIMENT_FILE = BACKEND_DIR / "ml" / "experiments_detection_yolov8s.json"
 DETECTION_METRICS_FILE = HISTORY_DIR / "detection_test_metrics_yolov8s.json"
 DETECTION_HISTORY_FILE = HISTORY_DIR / "history_detection_yolov8s.json"
-DETECTION_RESULTS_DIR = BACKEND_DIR / "ml" / "detection_runs"
+DETECTION_RESULTS_DIR = BACKEND_DIR / "ml" / "detection results"
+LEGACY_DETECTION_RESULTS_DIR = BACKEND_DIR / "ml" / "detection_runs"
 DETECTION_VISUALIZATIONS = {
-    "confusion_matrix": ("Confusion matrix", "confusion_matrix.png"),
+    "confusion_matrix": ("Confusion matrix", ("confusion_matrix.png",)),
     "normalized_confusion_matrix": (
         "Normalized confusion matrix",
-        "confusion_matrix_normalized.png",
+        ("confusion_matrix_normalized.png",),
     ),
-    "precision_recall_curve": ("Precision-Recall curve", "PR_curve.png"),
-    "f1_confidence_curve": ("F1-Confidence curve", "F1_curve.png"),
-    "precision_confidence_curve": ("Precision-Confidence curve", "P_curve.png"),
-    "recall_confidence_curve": ("Recall-Confidence curve", "R_curve.png"),
+    "precision_recall_curve": ("Precision-Recall curve", ("BoxPR_curve.png", "PR_curve.png")),
+    "f1_confidence_curve": ("F1-Confidence curve", ("BoxF1_curve.png", "F1_curve.png")),
+    "precision_confidence_curve": ("Precision-Confidence curve", ("BoxP_curve.png", "P_curve.png")),
+    "recall_confidence_curve": ("Recall-Confidence curve", ("BoxR_curve.png", "R_curve.png")),
 }
 DETECTION_METRIC_KEYS = {
     "precision": ("precision_macro", "precision"),
@@ -86,7 +88,7 @@ def _detection_records(payload):
 
 
 def _detection_experiment_records():
-    for path in (DETECTION_EXPERIMENT_FILE, EXPERIMENTS_FILE):
+    for path in (EXPERIMENTS_FILE, LEGACY_DETECTION_EXPERIMENT_FILE):
         payload = _read_optional_json(path)
         if payload is None:
             continue
@@ -101,6 +103,11 @@ def _number_from(source, keys):
         return None
     for key in keys:
         value = source.get(key)
+        if isinstance(value, str):
+            try:
+                value = float(value)
+            except ValueError:
+                continue
         if isinstance(value, (int, float)) and math.isfinite(value):
             return float(value)
     return None
@@ -126,7 +133,7 @@ def _slug(value):
 
 
 def _model_result_directories(record):
-    directories = [DETECTION_RESULTS_DIR]
+    directories = [DETECTION_RESULTS_DIR, LEGACY_DETECTION_RESULTS_DIR]
     for key in ("run_directory", "results_directory", "evaluation_directory"):
         value = record.get(key)
         if not isinstance(value, str) or not value:
@@ -159,11 +166,12 @@ def _model_result_directories(record):
 
 
 def _find_detection_plot(record, visualization_id):
-    _, filename = DETECTION_VISUALIZATIONS[visualization_id]
+    _, filenames = DETECTION_VISUALIZATIONS[visualization_id]
     for directory in _model_result_directories(record):
-        candidates = sorted(directory.rglob(filename))
-        if candidates:
-            return candidates[0]
+        for filename in filenames:
+            candidates = sorted(directory.rglob(filename))
+            if candidates:
+                return candidates[0]
     return None
 
 
@@ -199,7 +207,7 @@ def _history_points(payload):
 
 
 def _validation_metrics(record, history):
-    source = record.get("validation_metrics")
+    source = record.get("validation_metrics") or record.get("best_validation")
     if isinstance(source, dict) and source:
         return _normalized_detection_metrics(source), source.get("epoch")
 
@@ -217,6 +225,45 @@ def _validation_metrics(record, history):
     }, best["epoch"]
 
 
+def _record_data_file(record, field):
+    value = record.get(field)
+    if not isinstance(value, str) or not value:
+        return None
+    path = Path(value)
+    candidates = [path] if path.is_absolute() else [
+        ROOT_DIR / path,
+        BACKEND_DIR / "ml" / path,
+        HISTORY_DIR / path.name,
+        DETECTION_RESULTS_DIR / path.name,
+    ]
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved.is_file() and resolved.is_relative_to(ROOT_DIR.resolve()):
+            return resolved
+    return None
+
+
+def _record_history(record, is_yolov8s_baseline):
+    history_path = _record_data_file(record, "history_file")
+    if history_path is not None:
+        if history_path.suffix.lower() == ".csv":
+            try:
+                with history_path.open("r", encoding="utf-8-sig", newline="") as handle:
+                    return _history_points(list(csv.DictReader(handle))), history_path
+            except OSError as exc:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Could not read detection history {history_path.name}: {exc}",
+                ) from exc
+        payload = _read_optional_json(history_path)
+        return _history_points(payload), history_path
+
+    if is_yolov8s_baseline:
+        payload = _read_optional_json(DETECTION_HISTORY_FILE)
+        return _history_points(payload), DETECTION_HISTORY_FILE if payload is not None else None
+    return [], None
+
+
 def _checkpoint_available(checkpoint_file):
     if not isinstance(checkpoint_file, str) or not checkpoint_file:
         return False
@@ -228,9 +275,11 @@ def _checkpoint_available(checkpoint_file):
 
 def _build_detection_benchmark(load_parameters=True):
     records, experiment_source = _detection_experiment_records()
-    test_metrics_file = _read_optional_json(DETECTION_METRICS_FILE)
-    history_file = _read_optional_json(DETECTION_HISTORY_FILE)
-    baseline_history = _history_points(history_file)
+    test_metrics_file = (
+        _read_optional_json(DETECTION_METRICS_FILE)
+        if experiment_source != EXPERIMENTS_FILE.name
+        else None
+    )
     models = []
     used_ids = set()
 
@@ -239,14 +288,22 @@ def _build_detection_benchmark(load_parameters=True):
         architecture = str(record.get("architecture") or name)
         model_text = f"{name} {architecture}".lower()
         is_yolov8s_baseline = "yolo" in model_text and "dew" not in model_text
+        is_yolodew = "dew" in model_text
+        inference_model_id = (
+            "yolodew_small_wiou" if is_yolodew else "yolov8s_baseline"
+        )
         model_id = _slug(record.get("architecture") or record.get("model_name") or f"model_{index + 1}")
         if model_id in used_ids:
             model_id = f"{model_id}_{index + 1}"
         used_ids.add(model_id)
 
-        model_history = baseline_history if is_yolov8s_baseline else []
+        model_history, history_path = _record_history(record, is_yolov8s_baseline)
         test_source = record.get("test_metrics")
-        if is_yolov8s_baseline and isinstance(test_metrics_file, dict):
+        if (
+            is_yolov8s_baseline
+            and isinstance(test_metrics_file, dict)
+            and not isinstance(test_source, dict)
+        ):
             test_source = test_metrics_file
         if not isinstance(test_source, dict):
             test_source = record
@@ -259,21 +316,25 @@ def _build_detection_benchmark(load_parameters=True):
         recorded_parameters = _number_from(record, ("parameters", "parameter_count", "params"))
         parameters = int(recorded_parameters) if recorded_parameters is not None else None
         parameter_message = None
-        if parameters is None and is_yolov8s_baseline and load_parameters:
+        if parameters is None and (is_yolov8s_baseline or is_yolodew) and load_parameters:
             if _checkpoint_available(checkpoint_file):
                 try:
-                    parameters = get_detection_service().parameter_count()
+                    parameters = get_detection_service().parameter_count(inference_model_id)
                 except (FileNotFoundError, RuntimeError) as exc:
                     parameter_message = str(exc)
             else:
-                parameter_message = "The YOLOv8s checkpoint is unavailable."
+                parameter_message = f"The {name} checkpoint is unavailable."
         elif parameters is None:
             parameter_message = "Parameter count was not recorded for this experiment."
 
         metrics = _normalized_detection_metrics(test_source)
         scope = _metric_scope(test_source, record.get("metric_scope"))
         if isinstance(test_source, dict) and (
-            "test_metrics" in record or test_source.get("split") == "held_out_test"
+            test_source.get("split") == "held_out_test"
+            or (
+                record.get("metric_scope") == "held_out_test"
+                and any(value is not None for value in metrics.values())
+            )
         ):
             scope = "held_out_test"
 
@@ -287,6 +348,15 @@ def _build_detection_benchmark(load_parameters=True):
         )
         if training_time is None:
             training_time = _number_from(record, ("training_time_s", "training_time_seconds"))
+        training_info = {
+            "dataset": record.get("dataset"),
+            "image_size": _number_from(record, ("image_size", "imgsz")),
+            "batch_size": _number_from(record, ("batch_size", "batch")),
+            "optimizer": record.get("optimizer"),
+            "seed": _number_from(record, ("seed",)),
+            "training_config_file": record.get("training_config_file"),
+            "history_file": str(history_path.relative_to(ROOT_DIR)) if history_path else record.get("history_file"),
+        }
 
         visualizations = {}
         for visualization_id, (title, _) in DETECTION_VISUALIZATIONS.items():
@@ -322,6 +392,7 @@ def _build_detection_benchmark(load_parameters=True):
             "training_time_s": training_time,
             "checkpoint_file": checkpoint_file,
             "checkpoint_available": _checkpoint_available(checkpoint_file),
+            "training_info": training_info,
             "validation_metrics": validation_metrics,
             "validation_epoch": validation_epoch,
             "history": model_history,
@@ -329,10 +400,14 @@ def _build_detection_benchmark(load_parameters=True):
         })
 
     comparison = _detection_comparison(models)
+    dew_record = next(
+        (row for row in records if "dew" in str(row.get("model_name", "")).lower()),
+        {},
+    )
     source_files = {
         "experiments_detection_yolov8s.json": {
-            "available": DETECTION_EXPERIMENT_FILE.is_file(),
-            "used": experiment_source == DETECTION_EXPERIMENT_FILE.name,
+            "available": LEGACY_DETECTION_EXPERIMENT_FILE.is_file(),
+            "used": experiment_source == LEGACY_DETECTION_EXPERIMENT_FILE.name,
         },
         "experiments.json": {
             "available": EXPERIMENTS_FILE.is_file(),
@@ -347,6 +422,15 @@ def _build_detection_benchmark(load_parameters=True):
         "detection_results_directory": {
             "available": DETECTION_RESULTS_DIR.is_dir(),
             "path": str(DETECTION_RESULTS_DIR.relative_to(ROOT_DIR)),
+        },
+        "yolodew_training_config": {
+            "available": _record_data_file(dew_record, "training_config_file") is not None,
+        },
+        "yolodew_training_history": {
+            "available": bool(next(
+                (model["history"] for model in models if "dew" in model["model_name"].lower()),
+                [],
+            )),
         },
     }
     return {

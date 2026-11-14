@@ -11,6 +11,7 @@ from typing import List, Optional
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from backend.app.config import ROOT_DIR, UPLOADS_DIR
@@ -20,6 +21,10 @@ from backend.app.models.entities import (
 )
 from backend.app.schemas.schemas import InspectionResponse, DefectResponse
 from backend.app.services.cv_service import ComputerVisionService
+from backend.app.services.detection_inference import (
+    DEFAULT_MODEL_ID,
+    DetectionModelUnavailable,
+)
 from backend.app.services.inspection_persistence import persist_cv_results
 
 router = APIRouter(prefix="/api/inspections", tags=["Inspections"])
@@ -140,6 +145,7 @@ async def upload_and_inspect(
     inspection_cycle: Optional[str] = Form("Pre-Monsoon"),
     notes: Optional[str] = Form(None),
     scale_mm_per_pixel: Optional[float] = Form(None),
+    detection_model_id: str = Form(DEFAULT_MODEL_ID),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     cv: ComputerVisionService = Depends(get_cv_service)
@@ -162,14 +168,25 @@ async def upload_and_inspect(
     with open(saved_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
+    try:
+        with Image.open(saved_path) as uploaded_image:
+            uploaded_image.verify()
+    except (UnidentifiedImageError, OSError, ValueError) as e:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a readable image.") from e
+
     # Run Multi-Stage Computer Vision & Quantification Pipeline
     try:
         cv_result = cv.process_image(
             image_path=str(saved_path),
-            scale_mm_per_pixel=scale_mm_per_pixel
+            scale_mm_per_pixel=scale_mm_per_pixel,
+            detection_model_id=detection_model_id,
         )
+    except (FileNotFoundError, DetectionModelUnavailable) as e:
+        raise HTTPException(status_code=503, detail=f"Computer Vision model unavailable: {e}") from e
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid inspection image or model selection: {e}") from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Computer Vision inference error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Computer Vision inference error: {e}") from e
 
     # Create Inspection record
     new_inspection = Inspection(

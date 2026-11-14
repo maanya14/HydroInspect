@@ -1,7 +1,7 @@
 import {
   User, Asset, Component, Inspection, DashboardStats,
   ComparisonResult, RAGResponse, AgentResponse, ModelExperiment, SegmentationModel, SegmentationPrediction,
-  ClassificationEpochRecord, DetectionPrediction, DetectionBenchmarkResponse
+  ClassificationEpochRecord, DetectionModelStatus, DetectionPrediction, DetectionBenchmarkResponse
 } from '../types';
 
 const API_BASE = '/api';
@@ -231,9 +231,16 @@ export const api = {
     return res.json();
   },
 
-  async detectDefects(file: File): Promise<DetectionPrediction> {
+  async getDetectionModels(): Promise<DetectionModelStatus> {
+    const res = await fetch(`${API_BASE}/detection/models`);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+
+  async detectDefects(file: File, modelId = 'yolov8s_baseline'): Promise<DetectionPrediction> {
     const form = new FormData();
     form.append('file', file);
+    form.append('model_id', modelId);
     const res = await fetch(`${API_BASE}/detection/predict`, { method: 'POST', body: form });
     if (!res.ok) throw new Error(await res.text());
     return res.json();

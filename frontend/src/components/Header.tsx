@@ -39,10 +39,6 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onNewInspection }) =
         <h2 className="text-sm font-bold text-slate-800 tracking-tight">
           {getTabTitle(currentTab)}
         </h2>
-        <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
-          FastAPI & PyTorch Connected
-        </span>
       </div>
 
       <div className="flex items-center space-x-3">

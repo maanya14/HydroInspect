@@ -4,10 +4,11 @@ import shutil
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from backend.app.config import UPLOADS_DIR
 from backend.app.services.detection_inference import (
+    DEFAULT_MODEL_ID,
     DetectionInferenceError,
     DetectionModelUnavailable,
     get_detection_service,
@@ -38,9 +39,9 @@ def save_upload(upload: UploadFile) -> Path:
     return image_path
 
 
-def run_prediction(image_path: Path) -> dict:
+def run_prediction(image_path: Path, model_id: str) -> dict:
     try:
-        return get_detection_service().predict(image_path)
+        return get_detection_service().predict(image_path, model_id=model_id)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
@@ -61,6 +62,9 @@ def detection_model_status():
 
 
 @router.post("/predict")
-def predict_detections(file: UploadFile = File(...)):
+def predict_detections(
+    file: UploadFile = File(...),
+    model_id: str = Form(DEFAULT_MODEL_ID),
+):
     image_path = save_upload(file)
-    return run_prediction(image_path)
+    return run_prediction(image_path, model_id)

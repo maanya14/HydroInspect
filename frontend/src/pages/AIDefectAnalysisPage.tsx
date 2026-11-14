@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import {
-  Asset, Component, DetectionPrediction, Inspection, SegmentationModel, SegmentationPrediction
+  Asset, Component, DetectionModel, DetectionPrediction, Inspection, SegmentationModel, SegmentationPrediction
 } from '../types';
 import {
   Upload, ShieldAlert,
@@ -42,6 +42,9 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
   const [currentInspection, setCurrentInspection] = useState<Inspection | null>(null);
   const [segmentationModels, setSegmentationModels] = useState<SegmentationModel[]>([]);
   const [selectedSegmentationModel, setSelectedSegmentationModel] = useState('hybrid_cracktrnet');
+  const [detectionModels, setDetectionModels] = useState<DetectionModel[]>([]);
+  const [selectedDetectionModel, setSelectedDetectionModel] = useState('yolov8s_baseline');
+  const [detectionModelsError, setDetectionModelsError] = useState<string | null>(null);
   const [segmentationResult, setSegmentationResult] = useState<SegmentationPrediction | null>(null);
   const [comparisonResults, setComparisonResults] = useState<SegmentationPrediction[]>([]);
   const [segmentationLoading, setSegmentationLoading] = useState(false);
@@ -85,6 +88,22 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
         }
       })
       .catch(() => setSegmentationModels([]));
+  }, []);
+
+  useEffect(() => {
+    api.getDetectionModels()
+      .then(({ models, default_model_id }) => {
+        setDetectionModels(models);
+        const firstAvailable = models.find((model) => model.available);
+        if (firstAvailable && !models.some((model) => model.id === selectedDetectionModel && model.available)) {
+          setSelectedDetectionModel(
+            models.some((model) => model.id === default_model_id && model.available)
+              ? default_model_id
+              : firstAvailable.id,
+          );
+        }
+      })
+      .catch((err) => setDetectionModelsError(err instanceof Error ? err.message : 'Failed to load detection models.'));
   }, []);
 
   useEffect(() => {
@@ -137,6 +156,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
       formData.append('component_id', selectedComponentId.toString());
       formData.append('inspection_cycle', inspectionCycle);
       formData.append('notes', notes);
+      formData.append('detection_model_id', selectedDetectionModel);
       if (isCalibrated && scaleMmPerPixel) {
         formData.append('scale_mm_per_pixel', scaleMmPerPixel.toString());
       }
@@ -192,7 +212,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
     }
     setDetectionLoading(true);
     try {
-      setDetectionResult(await api.detectDefects(file));
+      setDetectionResult(await api.detectDefects(file, selectedDetectionModel));
     } catch (err: any) {
       alert(`YOLO detection failed: ${err.message}`);
     } finally {
@@ -290,9 +310,24 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                   Compare All 5
                 </button>
               </div>
-              <button onClick={handleDetection} disabled={detectionLoading || !file}
+              <label htmlFor="detection-model" className="block font-semibold text-slate-800">Bounding-Box Detection Model</label>
+              <select
+                id="detection-model"
+                value={selectedDetectionModel}
+                onChange={(event) => setSelectedDetectionModel(event.target.value)}
+                disabled={!detectionModels.some((model) => model.available)}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white text-xs"
+              >
+                {detectionModels.map((model) => (
+                  <option key={model.id} value={model.id} disabled={!model.available}>
+                    {model.name} · {model.available ? model.checkpoint : 'checkpoint unavailable'}
+                  </option>
+                ))}
+              </select>
+              {detectionModelsError && <p role="alert" className="text-[10px] text-rose-600">{detectionModelsError}</p>}
+              <button onClick={handleDetection} disabled={detectionLoading || !file || !detectionModels.some((model) => model.available)}
                 className="w-full py-2 rounded bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400 text-white text-xs font-semibold">
-                {detectionLoading ? 'Detecting Defects...' : 'Run YOLOv8s Detection'}
+                {detectionLoading ? 'Detecting Defects...' : `Run ${detectionModels.find((model) => model.id === selectedDetectionModel)?.name ?? 'YOLO'} Detection`}
               </button>
               <p className="text-[10px] text-slate-500">Detection locates crack and spalling regions; segmentation separately measures defect pixels.</p>
             </div>
@@ -503,7 +538,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
               <section className="space-y-3" aria-labelledby="defect-localization">
                 <div>
                   <h4 id="defect-localization" className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    YOLOv8s Defect Detection · {detections.length} {detections.length === 1 ? 'defect' : 'defects'}
+                    {activeImage?.vision_analysis?.detector_model ?? 'YOLO Defect Detection'} · {detections.length} {detections.length === 1 ? 'defect' : 'defects'}
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-1">Class-aware bounding boxes locate defects; this is separate from image-level crack classification and pixel segmentation.</p>
                 </div>
@@ -540,7 +575,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
                       </div>
                       <div className="flex items-center space-x-2">
                         <input type="checkbox" id="verify-check" checked={isVerified} onChange={(e) => setIsVerified(e.target.checked)} className="rounded text-sky-600" />
-                        <label htmlFor="verify-check" className="font-medium text-slate-700">I reviewed the generic defect localization bounds.</label>
+                        <label htmlFor="verify-check" className="font-medium text-slate-700">I reviewed the detector's defect localization bounds.</label>
                       </div>
                       <input type="text" placeholder="Optional inspector notes..." value={inspectorNotes} onChange={(e) => setInspectorNotes(e.target.value)} className="w-full px-3 py-1.5 border border-slate-300 rounded bg-white" />
                       <button onClick={handleSaveVerification} className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded text-xs transition">Commit Verification</button>
@@ -590,7 +625,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
           </div>
           <img
             src={detectionResult.annotated_image_url}
-            alt="YOLOv8s detections with class labels and confidence scores"
+            alt={`${detectionResult.model_name} detections with class labels and confidence scores`}
             className="rounded-lg border border-slate-200 w-full max-h-[520px] object-contain bg-slate-950"
           />
           {detectionResult.detections.length > 0 ? (
@@ -610,7 +645,7 @@ export const AIDefectAnalysisPage: React.FC<AIDefectAnalysisPageProps> = ({
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-500">No defects met the YOLOv8s confidence threshold.</p>
+            <p className="text-xs text-slate-500">No defects met this model's confidence threshold.</p>
           )}
         </section>
       )}

@@ -58,7 +58,6 @@ export const DetectionBenchmarkSection: React.FC = () => {
   const [selectedModelId, setSelectedModelId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [failedPlots, setFailedPlots] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     api.getDetectionBenchmark()
@@ -125,10 +124,7 @@ export const DetectionBenchmarkSection: React.FC = () => {
         {benchmark && benchmark.models.length > 0 && (
           <select
             value={selectedModel?.id ?? ''}
-            onChange={(event) => {
-              setSelectedModelId(event.target.value);
-              setFailedPlots({});
-            }}
+            onChange={(event) => setSelectedModelId(event.target.value)}
             className="border border-slate-200 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-sky-300"
             aria-label="Select detection model for metric cards and visualizations"
           >
@@ -156,9 +152,9 @@ export const DetectionBenchmarkSection: React.FC = () => {
 
       {!loading && !error && benchmark && selectedModel && (
         <>
-          {!benchmark.source_files['experiments_detection_yolov8s.json']?.available && (
+          {!benchmark.source_files['experiments.json']?.available && (
             <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
-              experiments_detection_yolov8s.json is not present. Experiment rows are loaded from {benchmark.experiment_source ?? 'the available experiment registry'}, with held-out metrics and history from their dedicated JSON files.
+              backend/ml/experiments.json is not present. Experiment rows are loaded from {benchmark.experiment_source ?? 'the available experiment registry'}.
             </p>
           )}
 
@@ -193,6 +189,19 @@ export const DetectionBenchmarkSection: React.FC = () => {
                 </p>
               </div>
             </div>
+            {selectedModel.metric_scope !== 'held_out_test' && (
+              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                No held-out test metrics are recorded for this model. The available results are validation-only and are shown separately below.
+              </p>
+            )}
+            <p className="text-[11px] text-slate-600">
+              Training setup: {selectedModel.training_info.image_size ? `${selectedModel.training_info.image_size}px input` : 'input size unavailable'}
+              {' · '}{selectedModel.training_info.batch_size ? `batch ${selectedModel.training_info.batch_size}` : 'batch size unavailable'}
+              {' · '}{selectedModel.training_info.optimizer ?? 'optimizer unavailable'}
+              {' · '}{selectedModel.training_info.seed !== null ? `seed ${selectedModel.training_info.seed}` : 'seed unavailable'}
+              {' · Dataset: '}{selectedModel.training_info.dataset ?? 'unavailable'}
+              {' · Config: '}{selectedModel.training_info.training_config_file ?? 'unavailable'}
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -290,34 +299,6 @@ export const DetectionBenchmarkSection: React.FC = () => {
               <span className="font-bold">Model comparison finding: </span>
               {comparisonFinding() ?? 'No matched test comparison is available.'}
             </p>
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <h4 className="text-xs font-bold text-slate-800">Saved evaluation visualizations</h4>
-              <p className="text-[10px] text-slate-500 mt-1">
-                Existing result images are served from the detection run directory; missing plots are not regenerated.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-              {Object.entries(selectedModel.visualizations).map(([id, visualization]) => (
-                <figure key={id} className="border border-slate-200 rounded-lg p-3 space-y-2 min-w-0">
-                  <figcaption className="text-xs font-semibold text-slate-700">{visualization.title}</figcaption>
-                  {visualization.available && visualization.url && !failedPlots[`${selectedModel.id}-${id}`] ? (
-                    <img
-                      src={visualization.url}
-                      alt={`${selectedModel.model_name} ${visualization.title}`}
-                      className="w-full h-auto rounded border border-slate-100"
-                      onError={() => setFailedPlots((current) => ({ ...current, [`${selectedModel.id}-${id}`]: true }))}
-                    />
-                  ) : (
-                    <p className="min-h-20 flex items-center justify-center text-center text-[11px] text-slate-500 bg-slate-50 rounded p-3">
-                      {visualization.message ?? 'Saved visualization unavailable.'}
-                    </p>
-                  )}
-                </figure>
-              ))}
-            </div>
           </div>
 
           <div className="space-y-3">

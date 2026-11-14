@@ -1183,7 +1183,7 @@
         "class_0",
         "class_1"
       ],
-      "metric_scope": "validation_only",
+      "metric_scope": "held_out_test",
       "best_validation": {
         "epoch": 99,
         "precision": 0.68806,
@@ -1210,10 +1210,18 @@
         "confusion_matrix.png",
         "confusion_matrix_normalized.png"
       ],
-      "test_metrics": null,
+      "test_images": 600,
+      "test_metrics": {
+        "split": "held_out_test",
+        "test_images": 600,
+        "precision": 0.6984130523,
+        "recall": 0.6359257547,
+        "map50": 0.7013560803,
+        "map50_95": 0.39938665295
+      },
       "notes": [
         "Validation metrics are taken from results.csv; the best epoch is selected by maximum validation mAP50-95.",
-        "No separate held-out test metrics JSON was supplied for YOLO-DEW, so test_metrics is null.",
+        "Held-out test metrics are supplied for 600 test images; validation metrics remain recorded separately.",
         "The uploaded args.yaml specifies yolov8s_dew.yaml and AdamW with the proposed loss/hyperparameter settings."
       ]
     }
@@ -1225,7 +1233,7 @@
     "Repeated architectures are retained as separate runs and distinguished by checkpoint_file/source_run_id.",
     "Missing aggregate metrics remain null where they were not supplied.",
     "Added the completed YOLOv8s baseline object-detection experiment from experiments_detection_yolov8s.json. The six new segmentation runs were preserved; older segmentation runs were not reintroduced.",
-    "Added YOLO-DEW as a validation-only object-detection experiment using results.csv and args.yaml. No held-out YOLO-DEW test metrics were supplied; test_metrics is null. Existing YOLOv8s baseline and six new segmentation runs were preserved."
+    "Added held-out YOLO-DEW test metrics for 600 images while preserving the separately recorded validation metrics. Existing YOLOv8s baseline and six new segmentation runs were preserved."
   ],
   "source_files": [
     "experiments_segmentation_merged.json (six new team segmentation runs)",

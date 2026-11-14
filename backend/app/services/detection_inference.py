@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
 import uuid
@@ -15,14 +16,27 @@ from PIL import Image
 from backend.app.config import CHECKPOINT_DIR, UPLOADS_DIR
 
 
-CHECKPOINT_FILENAME = "yolov8s_baseline_best.pt"
-MODEL_ID = "yolov8s_baseline"
-MODEL_NAME = "YOLOv8s"
+MODEL_DEFINITIONS = {
+    "yolov8s_baseline": ("YOLOv8s", "yolov8s_baseline_best.pt"),
+    "yolodew_small_wiou": ("YOLO-DEW", "best.pt"),
+}
+DEFAULT_MODEL_ID = "yolov8s_baseline"
 CONFIDENCE_THRESHOLD = 0.25
 
 # The checkpoint records generic class_0/class_1 names. The detection dataset
 # registry and training data contract define their order as crack, spalling.
 DATASET_CLASS_NAMES = ("crack", "spalling")
+
+
+def _register_yolodew_checkpoint_classes() -> None:
+    """Expose the trained custom modules under their checkpoint's __main__ names."""
+    from backend.ml.yolo_dew import C2f_DSC, DSBottleneck, DSConv, EMA
+
+    # The training script saved these classes from __main__; torch resolves
+    # those names while unpickling the trusted, project-provided checkpoint.
+    main_module = sys.modules["__main__"]
+    for module_class in (C2f_DSC, DSBottleneck, DSConv, EMA):
+        setattr(main_module, module_class.__name__, module_class)
 
 
 class DetectionModelUnavailable(RuntimeError):
@@ -72,41 +86,60 @@ class YOLODetectionService:
 
     def __init__(self) -> None:
         self.device = "cpu"
-        self.checkpoint_path = CHECKPOINT_DIR / CHECKPOINT_FILENAME
-        self._model: Any = None
-        self._class_mapping: dict[int, str] | None = None
-        self._checkpoint_names: dict[int, str] | None = None
+        self._models: dict[str, Any] = {}
+        self._class_mappings: dict[str, dict[int, str]] = {}
+        self._checkpoint_names: dict[str, dict[int, str]] = {}
         self._load_lock = threading.Lock()
         self._inference_lock = threading.Lock()
 
     def status(self) -> dict[str, Any]:
+        models = [
+            {
+                "id": model_id,
+                "name": model_name,
+                "checkpoint": checkpoint,
+                "available": (CHECKPOINT_DIR / checkpoint).is_file(),
+                "loaded": model_id in self._models,
+            }
+            for model_id, (model_name, checkpoint) in MODEL_DEFINITIONS.items()
+        ]
+        default = next(model for model in models if model["id"] == DEFAULT_MODEL_ID)
         return {
-            "model_id": MODEL_ID,
-            "model_name": MODEL_NAME,
-            "checkpoint": CHECKPOINT_FILENAME,
-            "available": self.checkpoint_path.is_file(),
-            "loaded": self._model is not None,
+            "model_id": default["id"],
+            "model_name": default["name"],
+            "checkpoint": default["checkpoint"],
+            "available": default["available"],
+            "loaded": default["loaded"],
             "device": self.device,
             "class_mapping": {str(key): value for key, value in enumerate(DATASET_CLASS_NAMES)},
             "checkpoint_class_names": (
-                {str(key): value for key, value in self._checkpoint_names.items()}
-                if self._checkpoint_names is not None else None
+                {
+                    str(key): value
+                    for key, value in self._checkpoint_names[DEFAULT_MODEL_ID].items()
+                }
+                if DEFAULT_MODEL_ID in self._checkpoint_names else None
             ),
+            "default_model_id": DEFAULT_MODEL_ID,
+            "models": models,
         }
 
-    def parameter_count(self) -> int:
-        model = self._load_model()
+    def parameter_count(self, model_id: str = DEFAULT_MODEL_ID) -> int:
+        model = self._load_model(model_id)
         return sum(parameter.numel() for parameter in model.model.parameters())
 
-    def _load_model(self) -> Any:
-        if self._model is not None:
-            return self._model
+    def _load_model(self, model_id: str = DEFAULT_MODEL_ID) -> Any:
+        if model_id not in MODEL_DEFINITIONS:
+            raise ValueError(f"Unknown detection model: {model_id}")
+        if model_id in self._models:
+            return self._models[model_id]
         with self._load_lock:
-            if self._model is not None:
-                return self._model
-            if not self.checkpoint_path.is_file():
+            if model_id in self._models:
+                return self._models[model_id]
+            model_name, checkpoint_filename = MODEL_DEFINITIONS[model_id]
+            checkpoint_path = CHECKPOINT_DIR / checkpoint_filename
+            if not checkpoint_path.is_file():
                 raise FileNotFoundError(
-                    f"YOLO checkpoint is unavailable: {self.checkpoint_path.name}"
+                    f"{model_name} checkpoint is unavailable: {checkpoint_path.name}"
                 )
             try:
                 from ultralytics import YOLO
@@ -116,31 +149,36 @@ class YOLODetectionService:
                 ) from exc
 
             try:
-                model = YOLO(str(self.checkpoint_path))
+                if model_id == "yolodew_small_wiou":
+                    _register_yolodew_checkpoint_classes()
+                model = YOLO(str(checkpoint_path))
                 class_mapping, checkpoint_names = resolve_class_mapping(model.names)
             except Exception as exc:
                 raise DetectionModelUnavailable(
-                    f"Could not load {self.checkpoint_path.name}: {exc}"
+                    f"Could not load {checkpoint_path.name}: {exc}"
                 ) from exc
 
-            self._model = model
-            self._class_mapping = class_mapping
-            self._checkpoint_names = checkpoint_names
-        return self._model
+            self._models[model_id] = model
+            self._class_mappings[model_id] = class_mapping
+            self._checkpoint_names[model_id] = checkpoint_names
+        return self._models[model_id]
 
     def predict(
         self,
         image_path: Path,
         annotated_path: Path | None = None,
         confidence_threshold: float = CONFIDENCE_THRESHOLD,
+        model_id: str = DEFAULT_MODEL_ID,
     ) -> dict[str, Any]:
-        model = self._load_model()
         try:
             with Image.open(image_path) as source:
                 image = source.convert("RGB")
         except Exception as exc:
             raise ValueError("The uploaded file is not a readable image.") from exc
 
+        model = self._load_model(model_id)
+        model_name, checkpoint_filename = MODEL_DEFINITIONS[model_id]
+        class_mapping = self._class_mappings[model_id]
         width, height = image.size
         started = time.perf_counter()
         try:
@@ -167,9 +205,9 @@ class YOLODetectionService:
                 coordinates, class_ids, confidences
             ):
                 class_id = int(class_value)
-                if class_id not in self._class_mapping:
+                if class_id not in class_mapping:
                     raise RuntimeError(
-                        f"YOLO returned class ID {class_id} outside the checkpoint mapping."
+                        f"{model_name} returned class ID {class_id} outside the checkpoint mapping."
                     )
 
                 x1 = max(0, min(width, int(round(coordinates_xyxy[0]))))
@@ -179,7 +217,7 @@ class YOLODetectionService:
                 if x2 <= x1 or y2 <= y1:
                     continue
 
-                class_name = self._class_mapping[class_id]
+                class_name = class_mapping[class_id]
                 confidence = float(confidence_value)
                 detections.append({
                     "class_id": class_id,
@@ -214,11 +252,11 @@ class YOLODetectionService:
             raise OSError(f"Could not write annotated detection image to {output_path}.")
 
         return {
-            "model_id": MODEL_ID,
-            "model_name": MODEL_NAME,
-            "checkpoint": CHECKPOINT_FILENAME,
+            "model_id": model_id,
+            "model_name": model_name,
+            "checkpoint": checkpoint_filename,
             "class_mapping": {
-                str(key): value for key, value in self._class_mapping.items()
+                str(key): value for key, value in class_mapping.items()
             },
             "detections": detections,
             "detection_count": len(detections),
