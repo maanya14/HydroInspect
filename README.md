@@ -130,42 +130,78 @@ The platform was built and evaluated using empirical dam infrastructure datasets
 ## 5. Quickstart & Deployment
 
 ### Prerequisites
-- Python 3.10+
-- Node.js v18+ / v20+ / v24+
+- Python 3.10 (the pinned CPU PyTorch wheels in `requirements.txt` target 3.10)
+- Node.js 18+ (tested on 22) with npm
 
-### Setup & Run Full Stack Application
+All commands below are PowerShell, run from the **repository root** unless a step says `cd frontend`.
 
-1. **Clone or Navigate to the Workspace:**
+### One-Time Setup
+
+1. **Create the Python virtual environment and install backend dependencies:**
    ```powershell
-   cd "C:\Users\maany\Documents\HydroInspect MAJOR"
+   py -3.10 -m venv venv
+   .\venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+   If PowerShell blocks `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or call `.\venv\Scripts\python.exe` directly instead of activating.
+
+2. **Install frontend dependencies:**
+   ```powershell
+   cd frontend
+   npm.cmd install
+   cd ..
    ```
 
-2. **Verify Backend & Run Self-Test Suite:**
+3. **(Optional) Run the backend self-test suite:**
    ```powershell
    python scripts/test_backend.py
    ```
 
-3. **Start the FastAPI Unified Server:**
-   ```powershell
-   uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
+The SQLite database (`backend/data/hydroinspect.db`) is created automatically on first start, and the two demonstration accounts below are seeded into it.
 
-   If `uvicorn` is not on your PATH, run `py -m pip install fastapi "uvicorn[standard]" torch torchvision pillow opencv-python python-multipart` first, then use `py -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload`.
+### Run for Development (two terminals)
 
-4. **Access the Web Platform:**
-   - Open your browser to: **`http://localhost:8000`** (serves the React 19 UI)
-   - Interactive Swagger API Documentation: **`http://localhost:8000/docs`**
+Use this while working on the code: the UI reloads on save and always reflects your latest frontend changes.
 
-5. **Default Demonstration Credentials:**
-   - **Inspector:** `inspector@hydroinspect.gov.in` / `inspect123`
-   - **Administrator:** `admin@hydroinspect.gov.in` / `admin123`
+**Terminal 1: backend API** (repository root, venv activated):
+```powershell
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+```
 
-6. **Frontend development server (optional):**
-   ```powershell
-   cd frontend
-   npm.cmd install
-   npm.cmd run dev
-   ```
+**Terminal 2: frontend dev server:**
+```powershell
+cd frontend
+npm.cmd run dev
+```
+
+Open **`http://localhost:5173`**. The Vite dev server forwards `/api`, `/uploads`, and `/datasets` to the backend on port 8000, so **both terminals must be running**. If the backend is down, every API call (including login) fails.
+
+### Run as a Single Server (production build)
+
+The backend also serves the compiled UI from `frontend/dist` at **`http://localhost:8000`**. That folder is a build snapshot, so rebuild it after any frontend change, or port 8000 will show an outdated UI:
+```powershell
+cd frontend
+npm.cmd run build
+cd ..
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+```
+
+### Useful URLs
+- Web UI (development): **`http://localhost:5173`**
+- Web UI (production build): **`http://localhost:8000`**
+- Interactive Swagger API documentation: **`http://localhost:8000/docs`**
+
+### Default Demonstration Credentials
+| Role | Name | Email | Password |
+|---|---|---|---|
+| Inspector | Er. Rajesh Verma (CWC) | `inspector@hydroinspect.gov.in` | `inspect123` |
+| Administrator | Dr. Sunita Sharma (DSO) | `admin@hydroinspect.gov.in` | `admin123` |
+
+### Troubleshooting
+- **Login fails with "Unable to sign in right now":** the backend is not running or not reachable on port 8000. Start Terminal 1 and retry.
+- **Backend changes don't take effect:** restart `uvicorn`, or make sure it was started with `--reload`.
+- **`uvicorn` not found:** the venv isn't activated. Activate it, or use `.\venv\Scripts\python.exe -m uvicorn ...`.
+- **Port already in use:** stop the earlier server, or find it with `netstat -ano | findstr :8000`.
 
 ### Trained Segmentation Models
 
