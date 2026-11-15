@@ -1,6 +1,18 @@
 import React from 'react';
 import { NavTab } from './Navigation';
-import { ShieldCheck, Plus, Bell, User } from 'lucide-react';
+import { ShieldCheck, Plus, Bell, User, LogOut } from 'lucide-react';
+import { useAuth, getDisplayName } from './AuthGate';
+
+const getInitials = (name: string) => {
+  const userNumber = name.match(/^User(\d+)$/);
+  if (userNumber) return `U${userNumber[1]}`;
+  return name
+    .split(/\s+/)
+    .filter((part) => part && !part.endsWith('.')) // skip titles like "Er." / "Dr."
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+};
 
 interface HeaderProps {
   currentTab: NavTab;
@@ -8,6 +20,8 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ currentTab, onNewInspection }) => {
+  const { user, logout } = useAuth();
+  const displayName = getDisplayName(user);
   const getTabTitle = (tab: NavTab) => {
     switch (tab) {
       case 'overview':
@@ -54,10 +68,19 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onNewInspection }) =
 
         <div className="flex items-center space-x-2 text-xs text-slate-600 font-medium">
           <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 font-bold text-xs">
-            RV
+            {getInitials(displayName)}
           </div>
-          <span className="hidden md:inline">Er. Rajesh Verma (CWC)</span>
+          <span className="hidden md:inline">{displayName}</span>
         </div>
+
+        <button
+          onClick={logout}
+          title="Sign out"
+          className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition flex items-center space-x-1.5"
+        >
+          <LogOut className="w-4 h-4" />
+          <span className="hidden sm:inline">Sign out</span>
+        </button>
       </div>
     </header>
   );
