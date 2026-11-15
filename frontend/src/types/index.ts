@@ -185,13 +185,28 @@ export interface ComparisonResult {
   alignment_quality: 'HIGH' | 'MODERATE' | 'LOW';
   inliers_count: number;
   total_matches: number;
-  area_change_percentage: number;
-  previous_area_pixels: number;
-  current_area_pixels: number;
+  keypoints_prev: number;
+  keypoints_curr: number;
+  raw_match_count: number;
+  good_match_count: number;
+  ransac_attempted: boolean;
+  inlier_ratio: number;
+  median_reprojection_error: number | null;
+  inlier_coverage: number;
+  homography_validated: boolean;
+  feature_detector: string;
+  lowe_ratio: number;
+  ransac_threshold: number;
+  min_match_count: number;
+  preprocessing: string;
+  area_change_percentage: number | null;
+  previous_area_pixels: number | null;
+  current_area_pixels: number | null;
   diff_mask_url?: string;
   aligned_image_url?: string;
   uncertainty_warning?: string;
   progression_trend: string;
+  metric_warning?: string;
 }
 
 export interface CitationItem {

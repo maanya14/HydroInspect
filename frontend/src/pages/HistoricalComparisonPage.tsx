@@ -150,24 +150,75 @@ export const HistoricalComparisonPage: React.FC<HistoricalComparisonPageProps> =
 
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
               <p className="text-[10px] text-slate-500 font-medium">Defect Surface Change</p>
-              <p className={`text-base font-bold mt-1 ${comparison.area_change_percentage > 5 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                {comparison.area_change_percentage > 0 ? `+${comparison.area_change_percentage}%` : `${comparison.area_change_percentage}%`}
+              <p className={`text-base font-bold mt-1 ${
+                comparison.area_change_percentage === null
+                  ? 'text-slate-500'
+                  : comparison.area_change_percentage > 5
+                    ? 'text-rose-600'
+                    : 'text-emerald-600'
+              }`}>
+                {comparison.area_change_percentage === null
+                  ? 'Not available'
+                  : comparison.area_change_percentage > 0
+                    ? `+${comparison.area_change_percentage}%`
+                    : `${comparison.area_change_percentage}%`}
               </p>
-              <p className="text-[10px] text-slate-400 mt-1">
-                {comparison.previous_area_pixels} px → {comparison.current_area_pixels} px
+              <p className="text-[10px] text-slate-400 mt-1" title={comparison.metric_warning}>
+                {comparison.previous_area_pixels === null || comparison.current_area_pixels === null
+                  ? comparison.metric_warning || 'Requires reliable alignment and segmentation masks'
+                  : `${comparison.previous_area_pixels} px → ${comparison.current_area_pixels} px`}
               </p>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
               <p className="text-[10px] text-slate-500 font-medium">Feature Matches</p>
-              <p className="text-base font-bold text-slate-900 mt-1">{comparison.total_matches} pairs</p>
-              <p className="text-[10px] text-slate-400 mt-1">SIFT + FLANN Lowe Ratio</p>
+              <p className="text-base font-bold text-slate-900 mt-1">{comparison.good_match_count} good</p>
+              <p className="text-[10px] text-slate-400 mt-1">{comparison.raw_match_count} raw FLANN matches</p>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
               <p className="text-[10px] text-slate-500 font-medium">Progression Trend</p>
               <p className="text-xs font-bold text-slate-900 mt-1 truncate">{comparison.progression_trend}</p>
               <p className="text-[10px] text-slate-400 mt-1">Structural Assessment</p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Registration Diagnostics</h3>
+              <p className="text-[10px] text-slate-500">
+                {comparison.feature_detector} · Lowe {comparison.lowe_ratio.toFixed(2)} · RANSAC {comparison.ransac_threshold}px · {comparison.preprocessing}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+              <div>
+                <p className="text-[10px] text-slate-500">Detected keypoints</p>
+                <p className="font-semibold text-slate-800">{comparison.keypoints_prev} / {comparison.keypoints_curr}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500">Raw matches</p>
+                <p className="font-semibold text-slate-800">{comparison.raw_match_count}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500">Good matches / required</p>
+                <p className="font-semibold text-slate-800">{comparison.good_match_count} / {comparison.min_match_count}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500">RANSAC inliers</p>
+                <p className="font-semibold text-slate-800">
+                  {comparison.ransac_attempted
+                    ? `${comparison.inliers_count} (${(comparison.inlier_ratio * 100).toFixed(0)}%)`
+                    : 'Not run (<4 matches)'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500">Median reprojection error</p>
+                <p className="font-semibold text-slate-800">
+                  {comparison.median_reprojection_error === null
+                    ? 'Unavailable'
+                    : `${comparison.median_reprojection_error.toFixed(2)} px`}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -216,7 +267,11 @@ export const HistoricalComparisonPage: React.FC<HistoricalComparisonPageProps> =
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                   <span>Homography Perspective Warping</span>
-                  <span className="text-[10px] text-sky-600 font-medium">SIFT RANSAC Registered</span>
+                  <span className={`text-[10px] font-medium ${
+                    comparison.alignment_status === 'SUCCESS' ? 'text-sky-600' : 'text-amber-600'
+                  }`}>
+                    {comparison.alignment_status === 'SUCCESS' ? 'SIFT RANSAC Registered' : 'Unaligned source frame'}
+                  </span>
                 </div>
                 <div className="bg-slate-950 rounded-lg overflow-hidden border border-slate-800 aspect-video flex items-center justify-center">
                   {comparison.aligned_image_url ? (
@@ -226,7 +281,7 @@ export const HistoricalComparisonPage: React.FC<HistoricalComparisonPageProps> =
                       className="object-contain w-full h-full"
                     />
                   ) : (
-                    <div className="text-xs text-slate-500">Alignment not rendered</div>
+                    <div className="text-xs text-slate-500">No aligned frame: registration was unreliable</div>
                   )}
                 </div>
               </div>
@@ -235,7 +290,7 @@ export const HistoricalComparisonPage: React.FC<HistoricalComparisonPageProps> =
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
                   <span>Structural Difference Map (Progression)</span>
-                  <span className="text-[10px] text-rose-600 font-medium">Crack Extension & Widening</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Image-level difference, not defect-only</span>
                 </div>
                 <div className="bg-slate-950 rounded-lg overflow-hidden border border-slate-800 aspect-video flex items-center justify-center">
                   {comparison.diff_mask_url ? (

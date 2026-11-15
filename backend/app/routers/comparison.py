@@ -103,14 +103,42 @@ def align_and_compare_inspections(
         cv2.imwrite(str(diff_path), reg_result["difference_map"])
         diff_mask_rel = str(diff_path.relative_to(BASE_DIR))
 
-    if reg_result.get("aligned_prev_image") is not None:
+    if reg_result["alignment_status"] == "SUCCESS" and reg_result.get("aligned_prev_image") is not None:
         aligned_path = UPLOADS_DIR / f"{stem}_aligned.jpg"
         cv2.imwrite(str(aligned_path), reg_result["aligned_prev_image"])
         aligned_rel = str(aligned_path.relative_to(BASE_DIR))
 
     mask_comp = reg_result.get("mask_comparison", {})
-    area_change_pct = float(mask_comp.get("area_change_percentage", 0.0)) if isinstance(mask_comp, dict) else 0.0
-    progression_trend = mask_comp.get("progression_trend", "Stable") if isinstance(mask_comp, dict) else "Stable"
+    metric_keys = (
+        "area_change_percentage",
+        "previous_defect_pixels",
+        "current_defect_pixels",
+    )
+    metrics_available = (
+        reg_result["alignment_status"] == "SUCCESS"
+        and isinstance(mask_comp, dict)
+        and all(key in mask_comp for key in metric_keys)
+    )
+    if metrics_available:
+        area_change_pct = float(mask_comp["area_change_percentage"])
+        previous_area_pixels = int(mask_comp["previous_defect_pixels"])
+        current_area_pixels = int(mask_comp["current_defect_pixels"])
+        progression_trend = mask_comp["progression_trend"]
+        metric_warning = None
+    else:
+        area_change_pct = None
+        previous_area_pixels = None
+        current_area_pixels = None
+        progression_trend = (
+            mask_comp.get("progression_trend", "Indeterminate (Defect Masks Unavailable)")
+            if isinstance(mask_comp, dict)
+            else "Indeterminate (Defect Masks Unavailable)"
+        )
+        metric_warning = (
+            "Defect surface change is unavailable because the images could not be reliably aligned."
+            if reg_result["alignment_status"] != "SUCCESS"
+            else "Defect surface change is unavailable because one or both inspections have no usable segmentation mask."
+        )
 
     # Save to database
     comp_record = InspectionComparison(
@@ -121,9 +149,9 @@ def align_and_compare_inspections(
         alignment_quality=reg_result["alignment_quality"],
         inliers_count=reg_result.get("ransac_inliers", 0),
         total_matches=reg_result.get("total_matches", 0),
-        area_change_percentage=area_change_pct,
-        previous_area_pixels=mask_comp.get("previous_defect_pixels", 0) if isinstance(mask_comp, dict) else 0,
-        current_area_pixels=mask_comp.get("current_defect_pixels", 0) if isinstance(mask_comp, dict) else 0,
+        area_change_percentage=area_change_pct if area_change_pct is not None else 0.0,
+        previous_area_pixels=previous_area_pixels if previous_area_pixels is not None else 0,
+        current_area_pixels=current_area_pixels if current_area_pixels is not None else 0,
         diff_mask_path=diff_mask_rel,
         aligned_image_path=aligned_rel,
         uncertainty_warning=reg_result.get("uncertainty_warning"),
@@ -142,11 +170,26 @@ def align_and_compare_inspections(
         "alignment_quality": reg_result["alignment_quality"],
         "inliers_count": reg_result.get("ransac_inliers", 0),
         "total_matches": reg_result.get("total_matches", 0),
+        "keypoints_prev": reg_result.get("keypoints_prev", 0),
+        "keypoints_curr": reg_result.get("keypoints_curr", 0),
+        "raw_match_count": reg_result.get("raw_match_count", 0),
+        "good_match_count": reg_result.get("good_match_count", 0),
+        "ransac_attempted": reg_result.get("ransac_attempted", False),
+        "inlier_ratio": reg_result.get("inlier_ratio", 0.0),
+        "median_reprojection_error": reg_result.get("median_reprojection_error"),
+        "inlier_coverage": reg_result.get("inlier_coverage", 0.0),
+        "homography_validated": reg_result.get("homography_validated", False),
+        "feature_detector": reg_result.get("feature_detector", "SIFT"),
+        "lowe_ratio": reg_result.get("lowe_ratio", 0.80),
+        "ransac_threshold": reg_result.get("ransac_threshold", 8.0),
+        "min_match_count": engine.min_match_count,
+        "preprocessing": reg_result.get("preprocessing", "grayscale"),
         "area_change_percentage": area_change_pct,
-        "previous_area_pixels": mask_comp.get("previous_defect_pixels", 0) if isinstance(mask_comp, dict) else 0,
-        "current_area_pixels": mask_comp.get("current_defect_pixels", 0) if isinstance(mask_comp, dict) else 0,
+        "previous_area_pixels": previous_area_pixels,
+        "current_area_pixels": current_area_pixels,
         "diff_mask_url": diff_mask_rel,
         "aligned_image_url": aligned_rel,
         "uncertainty_warning": reg_result.get("uncertainty_warning"),
-        "progression_trend": progression_trend
+        "progression_trend": progression_trend,
+        "metric_warning": metric_warning
     }

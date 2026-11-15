@@ -268,13 +268,28 @@ class ComparisonResponse(BaseModel):
     alignment_quality: str
     inliers_count: int
     total_matches: int
-    area_change_percentage: float
-    previous_area_pixels: int
-    current_area_pixels: int
+    keypoints_prev: int
+    keypoints_curr: int
+    raw_match_count: int
+    good_match_count: int
+    ransac_attempted: bool
+    inlier_ratio: float
+    median_reprojection_error: Optional[float]
+    inlier_coverage: float
+    homography_validated: bool
+    feature_detector: str
+    lowe_ratio: float
+    ransac_threshold: float
+    min_match_count: int
+    preprocessing: str
+    area_change_percentage: Optional[float]
+    previous_area_pixels: Optional[int]
+    current_area_pixels: Optional[int]
     diff_mask_url: Optional[str] = None
     aligned_image_url: Optional[str] = None
     uncertainty_warning: Optional[str] = None
     progression_trend: str
+    metric_warning: Optional[str] = None
 
 
 # ==========================================

@@ -178,7 +178,13 @@ class AgenticInspectionCopilot:
 
         comparison = self.db.query(InspectionComparison).filter(InspectionComparison.target_inspection_id == inspection.id).order_by(InspectionComparison.created_at.desc()).first()
         if comparison:
-            historical.append(f"Comparison status {comparison.alignment_status}; area change {comparison.area_change_percentage:.2f}%; trend: {comparison.progression_trend}.")
+            if comparison.progression_trend.startswith("Indeterminate"):
+                historical.append(
+                    f"Comparison status {comparison.alignment_status}; defect surface change is unavailable; "
+                    f"trend: {comparison.progression_trend}."
+                )
+            else:
+                historical.append(f"Comparison status {comparison.alignment_status}; area change {comparison.area_change_percentage:.2f}%; trend: {comparison.progression_trend}.")
             audit_trail.append(self._log_tool_call("compare_inspections", {"target_inspection_id": inspection.id, "ref_inspection_id": comparison.ref_inspection_id}, "Retrieved persisted image-registration comparison."))
 
         defect_types = sorted({defect.defect_class for defect in defects})
