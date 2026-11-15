@@ -3,6 +3,7 @@ import {
   LayoutDashboard, ShieldAlert, History, GitCompare,
   BookOpen, Bot, FileText, Cpu, Landmark
 } from 'lucide-react';
+import { getDisplayName, useAuth } from './AuthGate';
 
 export type NavTab =
   | 'overview'
@@ -21,6 +22,19 @@ interface NavigationProps {
 }
 
 export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab }) => {
+  const { user } = useAuth();
+  const displayName = getDisplayName(user);
+  const userNumber = displayName.match(/^User(\d+)$/);
+  const initials = userNumber
+    ? `U${userNumber[1]}`
+    : displayName
+        .split(/\s+/)
+        .filter((part) => part && !part.endsWith('.'))
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('');
+  const roleLabel = user.role === 'admin' ? 'Administrator' : 'Inspector';
+
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'assets', label: 'Assets & Structures', icon: Landmark },
@@ -72,15 +86,15 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onSelectTab 
       <div className="p-4 border-t border-slate-800 bg-slate-950/40">
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-300">
-            RV
+            {initials}
           </div>
           <div className="overflow-hidden">
-            <p className="text-xs font-medium text-white truncate">Er. Rajesh Verma</p>
-            <p className="text-[11px] text-slate-400 truncate">Chief Dam Inspector</p>
+            <p className="text-xs font-medium text-white truncate">{displayName}</p>
+            <p className="text-[11px] text-slate-400 truncate">{roleLabel}</p>
           </div>
         </div>
         <div className="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Authority: CWC India</span>
+          <span className="truncate">Organization: {user.organization}</span>
         </div>
       </div>
     </aside>
