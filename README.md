@@ -187,7 +187,7 @@ py -c "from pathlib import Path; from backend.app.services.segmentation_inferenc
 
 ### Reproducible ML Training
 
-Training creates a timestamped checkpoint and history file by default, so the active inference checkpoints are preserved. The saved dashboard report distinguishes the checkpoint-selecting validation metrics from the final held-out test metrics.
+Training creates a timestamped checkpoint and history file by default, so the active inference checkpoints are preserved. The saved dashboard report distinguishes the checkpoint-selecting validation metrics from the final held-out test metrics.   
 
 ```powershell
 # Classification: all three architectures, 45 epochs by default
