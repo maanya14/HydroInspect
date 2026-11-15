@@ -12,6 +12,7 @@ dist/
 build/
 eggs/
 .eggs/
+figures/
 
 # Virtual Environments
 .venv/
