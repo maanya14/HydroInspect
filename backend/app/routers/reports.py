@@ -9,11 +9,12 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from backend.app.config import ROOT_DIR, REPORTS_DIR
 from backend.app.database import get_db
-from backend.app.models.entities import Inspection, GeneratedReport, DetectedDefect, DefectMeasurement
+from backend.app.models.entities import Inspection, InspectionComparison, GeneratedReport
 from backend.app.services.report_service import InspectionReportService
 from backend.app.routers.rag import get_rag_service
 
@@ -30,6 +31,55 @@ def generate_inspection_report(
     ins = db.query(Inspection).filter(Inspection.id == inspection_id).first()
     if not ins:
         raise HTTPException(status_code=404, detail="Inspection not found")
+
+    previous_inspection = (
+        db.query(Inspection)
+        .filter(
+            Inspection.asset_id == ins.asset_id,
+            Inspection.component_id == ins.component_id,
+            or_(
+                Inspection.inspection_date < ins.inspection_date,
+                and_(
+                    Inspection.inspection_date == ins.inspection_date,
+                    Inspection.created_at < ins.created_at,
+                ),
+            ),
+        )
+        .order_by(Inspection.inspection_date.desc(), Inspection.created_at.desc(), Inspection.id.desc())
+        .first()
+    )
+    comparison = None
+    if previous_inspection:
+        comparison = (
+            db.query(InspectionComparison)
+            .filter(
+                InspectionComparison.ref_inspection_id == previous_inspection.id,
+                InspectionComparison.target_inspection_id == ins.id,
+                InspectionComparison.component_id == ins.component_id,
+            )
+            .order_by(InspectionComparison.created_at.desc(), InspectionComparison.id.desc())
+            .first()
+        )
+    comparison_data = None
+    if comparison:
+        progression_trend = comparison.progression_trend or ""
+        metrics_available = (
+            comparison.alignment_status == "SUCCESS"
+            and not progression_trend.startswith("Indeterminate")
+        )
+        comparison_data = {
+            "ref_inspection_id": comparison.ref_inspection_id,
+            "target_inspection_id": comparison.target_inspection_id,
+            "alignment_status": comparison.alignment_status,
+            "alignment_quality": comparison.alignment_quality,
+            "inliers": comparison.inliers_count,
+            "area_change_pct": comparison.area_change_percentage if metrics_available else None,
+            "previous_area_pixels": comparison.previous_area_pixels if metrics_available else None,
+            "current_area_pixels": comparison.current_area_pixels if metrics_available else None,
+            "trend": progression_trend if metrics_available else None,
+            "warning": comparison.uncertainty_warning,
+            "metrics_available": metrics_available,
+        }
 
     asset = ins.asset
     comp = ins.component
@@ -90,6 +140,7 @@ def generate_inspection_report(
             "role": inspector.role if inspector else "Chief Inspector"
         },
         defect_data=defect_dict,
+        comparison_data=comparison_data,
         rag_guidance=rag_out
     )
 

@@ -110,6 +110,7 @@ class InspectionReportService:
             [
                 Paragraph("<b>HYDROINSPECT</b> | INFRASTRUCTURE INSPECTION REPORT", title_style),
                 Paragraph(f"<b>REPORT ID:</b> HI-{datetime.now().strftime('%Y%m%d')}-{inspection_info.get('id', '101')}<br/>"
+                          f"<b>INSPECTION ID:</b> {inspection_info.get('id', 'Unavailable')}<br/>"
                           f"<b>DATE:</b> {inspection_info.get('date', datetime.now().strftime('%Y-%m-%d'))}", subtitle_style)
             ]
         ], colWidths=[360, 180])
@@ -210,26 +211,57 @@ class InspectionReportService:
 
         # 3. Longitudinal Comparison
         story.append(Paragraph("3. LONGITUDINAL TEMPORAL COMPARISON & SIFT ALIGNMENT", section_heading))
-        comp_summary = comparison_data or {
-            "alignment_status": "SUCCESS",
-            "alignment_quality": "HIGH",
-            "inliers": 38,
-            "area_change_pct": 18.4,
-            "trend": "Defect Area Increased (+18.4%) with visible lateral crack propagation since previous inspection.",
-            "warning": "None"
-        }
+        comp_summary = comparison_data or {}
+        pair_text = (
+            f"Inspection {comp_summary['ref_inspection_id']} to inspection {comp_summary['target_inspection_id']}"
+            if comp_summary.get("ref_inspection_id") is not None
+            and comp_summary.get("target_inspection_id") is not None
+            else "Unavailable (no saved comparison for this inspection pair)"
+        )
+        registration_text = (
+            f"SIFT + RANSAC: {comp_summary.get('alignment_status', 'Unavailable')}"
+            f" ({comp_summary.get('alignment_quality', 'Unavailable')} quality, "
+            f"{comp_summary.get('inliers', 'Unavailable')} inliers)"
+            if comp_summary
+            else "Unavailable (no saved comparison)"
+        )
+        metrics_available = comp_summary.get("metrics_available", False)
+        if metrics_available:
+            area_change = comp_summary["area_change_pct"]
+            area_change_text = f"{area_change:+.2f}%"
+            defect_area_text = (
+                f"{comp_summary['previous_area_pixels']:,} px to "
+                f"{comp_summary['current_area_pixels']:,} px"
+            )
+            progression_text = comp_summary.get("trend") or "Unavailable"
+        else:
+            area_change_text = "Unavailable"
+            defect_area_text = "Unavailable"
+            progression_text = "Unavailable"
+        warning = comp_summary.get("warning")
+        if not metrics_available and warning:
+            progression_text = f"{progression_text} ({warning})"
+
         comp_table_data = [
             [
-                Paragraph("<b>Spatial Registration:</b>", body_style),
-                Paragraph(f"SIFT + RANSAC Homography ({comp_summary.get('alignment_quality', 'HIGH')} Quality, {comp_summary.get('inliers', 38)} Inliers)", body_style)
+                Paragraph("<b>Compared Inspections:</b>", body_style),
+                Paragraph(pair_text, body_style)
             ],
             [
-                Paragraph("<b>Longitudinal Progression:</b>", body_style),
-                Paragraph(f"<b>{comp_summary.get('trend')}</b>", body_style)
+                Paragraph("<b>Spatial Registration:</b>", body_style),
+                Paragraph(registration_text, body_style)
+            ],
+            [
+                Paragraph("<b>Segmented Defect Area:</b>", body_style),
+                Paragraph(defect_area_text, body_style)
             ],
             [
                 Paragraph("<b>Area Progression:</b>", body_style),
-                Paragraph(f"<b>+{comp_summary.get('area_change_pct', 18.4)}%</b> change in total segmented defect boundary", body_style)
+                Paragraph(area_change_text, body_style)
+            ],
+            [
+                Paragraph("<b>Crack/Defect Propagation Assessment:</b>", body_style),
+                Paragraph(progression_text, body_style)
             ]
         ]
         comp_table = Table(comp_table_data, colWidths=[150, 390])
