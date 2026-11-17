@@ -1,7 +1,8 @@
 import {
   User, Asset, Component, Inspection, DashboardStats,
   ComparisonResult, RAGResponse, AgentResponse, ModelExperiment, SegmentationModel, SegmentationPrediction,
-  ClassificationEpochRecord, DetectionModelStatus, DetectionPrediction, DetectionBenchmarkResponse
+  ClassificationEpochRecord, DetectionModelStatus, DetectionPrediction, DetectionBenchmarkResponse,
+  RAGEvaluationResponse
 } from '../types';
 
 const API_BASE = '/api';
@@ -133,6 +134,12 @@ export const api = {
   async getGuidelines(): Promise<any[]> {
     const res = await fetch(`${API_BASE}/rag/guidelines`);
     if (!res.ok) throw new Error('Failed to fetch guidelines list');
+    return res.json();
+  },
+
+  async getRAGEvaluation(): Promise<RAGEvaluationResponse> {
+    const res = await fetch(`${API_BASE}/rag/evaluation`);
+    if (!res.ok) throw new Error(await res.text());
     return res.json();
   },
 

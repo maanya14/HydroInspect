@@ -27,7 +27,7 @@ graph TD
         CV[Multi-Stage CV Engine<br/>PyTorch / MobileNet / ResNet / HybridCrackTrNet]
         Geom[Morphological Defect Quantifier]
         Reg[SIFT/ORB Registration Engine]
-        RAG[Hybrid BM25 + Vector Semantic RAG]
+        RAG[Hybrid Sparse TF-IDF RAG]
         Agent[ReAct Copilot: 8 Deterministic Tools]
         PDF[ReportLab 4.5.1 PDF Compiler]
     end
@@ -81,9 +81,11 @@ graph TD
   - CWC Guidelines for Preparing O&M Manuals for Dams
   - CWC Guidelines for Instrumentation of Large Dams
   - DRIP Structural Safety Manual
-- **Hybrid Search:** Combines BM25 lexical keyword scoring with dense vector semantic cosine similarity.
+- **Hybrid Search:** Combines sparse TF-IDF cosine similarity with IDF-weighted lexical overlap (55:45), optional defect/component metadata boosts, and thresholded top-K retrieval. No dense embeddings or vector database are used.
+- **Persistent Index:** Paragraph/sentence-aware chunks retain section and original-page metadata. The fitted TF-IDF vectorizer, vocabulary, IDF weights, chunk metadata, and SciPy sparse matrix are persisted locally and invalidated when the source JSON or index configuration changes.
 - **Preserved Citations:** Every retrieved answer provides Document Title, Issuing Authority, Section ID, Section Name, and Page Number.
 - **Abstention Policy:** Strictly refuses to fabricate when authoritative evidence is missing.
+- **RAG Evaluation:** The Research & Benchmark page reports groundedness, citation accuracy, unsupported claim rate, and retrieval recall, plus Precision@5, Recall@5, MRR, and citation accuracy for supplied TC labels. Groundedness is a lexical-overlap proxy and is not semantic entailment.
 
 ### Pillar 4: Agentic Inspection Copilot
 - Coordinates 8 explicit, deterministic tools:
@@ -111,7 +113,7 @@ graph TD
 | **Gap 2: Lack of History** | Inspections evaluated as disconnected, single-image events. | Persistent relational database linking dam assets, components, inspection cycles, images, and verified annotations. |
 | **Gap 3: Fragile Longitudinal Comparison** | Scale/lighting changes misinterpreted as crack growth. | SIFT/ORB homography alignment, difference maps, area percentage tracking, and uncertainty rejection gates. |
 | **Gap 4: Absence of Quantification** | Raw confidence scores without physical dimensions. | Medial axis skeleton length, maximum aperture width via distance transform, and metric scale calibration. |
-| **Gap 5: Ungrounded LLMs** | Generic chatbots hallucinate dam safety guidance. | Hybrid BM25/Vector RAG over official CWC/DRIP guidelines with exact section and page citations. |
+| **Gap 5: Ungrounded LLMs** | Generic chatbots hallucinate dam safety guidance. | Hybrid sparse TF-IDF/lexical retrieval over official CWC/DRIP guidelines with exact section and original-page citations. |
 | **Gap 6: Disconnected Workflows** | Disjointed tools requiring manual human coordination. | Agentic Copilot orchestrating 8 deterministic tools with a transparent execution audit trail. |
 | **Gap 7: Generalization & Leakage** | Random splits of near-duplicate scene crops. | Strict non-leaking splits and curriculum-based evaluation (Easy, Medium, Hard). |
 

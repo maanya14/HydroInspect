@@ -23,6 +23,7 @@ ENV/
 # Database & Runtime State
 *.db
 backend/data/*.db
+backend/data/rag_index/
 
 # Uploaded Files & Generated Test Reports
 uploads/*

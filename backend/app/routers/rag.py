@@ -8,6 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 
 from backend.app.schemas.schemas import RAGQueryRequest, RAGResponse
+from backend.app.services.rag_evaluation import evaluate_rag
 from backend.app.services.rag_service import RAGService
 
 router = APIRouter(prefix="/api/rag", tags=["RAG Knowledge Base"])
@@ -34,11 +35,21 @@ def query_guidelines(
     return result
 
 
+@router.get("/evaluation")
+def evaluate_guideline_retrieval(rag: RAGService = Depends(get_rag_service)):
+    return evaluate_rag(rag)
+
+
 @router.get("/guidelines")
 def list_available_guidelines(rag: RAGService = Depends(get_rag_service)):
     docs = {}
+    seen_sections = set()
     for chunk in rag.chunks:
         doc_id = chunk["doc_id"]
+        section_key = (doc_id, chunk["section_id"])
+        if section_key in seen_sections:
+            continue
+        seen_sections.add(section_key)
         if doc_id not in docs:
             docs[doc_id] = {
                 "id": doc_id,

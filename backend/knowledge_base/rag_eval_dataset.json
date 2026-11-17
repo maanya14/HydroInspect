@@ -1,0 +1,51 @@
+{
+  "dataset_name": "HydroInspect Dam Safety RAG Evaluation Set",
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "visible-distress-recording",
+      "query": "What details should an inspector record for visible concrete dam distress and cracks?",
+      "relevant_section_ids": ["CWC-2017-SEC-4.3"]
+    },
+    {
+      "id": "crack-width-severity",
+      "query": "What monitoring actions are required for moderate and severe concrete cracks?",
+      "relevant_section_ids": ["CWC-2017-SEC-4.3.4", "DRIP-STRUC-SEC-3.2"]
+    },
+    {
+      "id": "spalling-and-rebar",
+      "query": "What should inspectors do when spalling exposes reinforcing steel?",
+      "relevant_section_ids": ["CWC-2017-SEC-4.3.8"]
+    },
+    {
+      "id": "inspection-schedule",
+      "query": "How often are formal dam inspections required and when should they occur?",
+      "relevant_section_ids": ["CWC-2017-SEC-6.1"]
+    },
+    {
+      "id": "crack-repair",
+      "query": "How should dormant and active concrete cracks be repaired?",
+      "relevant_section_ids": ["CWC-OM-SEC-5.2"]
+    },
+    {
+      "id": "joint-instrumentation",
+      "query": "Which instruments monitor movement across contraction joints and structural cracks?",
+      "relevant_section_ids": ["CWC-INST-SEC-3.4"]
+    },
+    {
+      "id": "seepage-corroboration",
+      "query": "What tests help verify seepage is leaching cement from a dam?",
+      "relevant_section_ids": ["CWC-INST-SEC-4.1"]
+    },
+    {
+      "id": "automated-safety-boundary",
+      "query": "Can automated visual inspection establish dam structural safety?",
+      "relevant_section_ids": ["DRIP-STRUC-SEC-2.7"]
+    },
+    {
+      "id": "surface-risk-classification",
+      "query": "How are visible dam surface defects classified by risk and crack width?",
+      "relevant_section_ids": ["DRIP-STRUC-SEC-3.2"]
+    }
+  ]
+}

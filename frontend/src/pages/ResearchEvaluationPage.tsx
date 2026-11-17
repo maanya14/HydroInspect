@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { ClassificationHistorySection } from '../components/ClassificationHistorySection';
 import { DetectionBenchmarkSection } from '../components/DetectionBenchmarkSection';
+import { RAGMetricsSection } from '../components/RAGMetricsSection';
 
 export const ResearchEvaluationPage: React.FC = () => {
   const [experiments, setExperiments] = useState<ModelExperiment[]>([]);
@@ -186,6 +187,8 @@ export const ResearchEvaluationPage: React.FC = () => {
       </div>
 
       <DetectionBenchmarkSection />
+
+      <RAGMetricsSection />
 
       {/* 4. DamSegment Curriculum Benchmark */}
       {curriculumData?.models?.length > 0 && (

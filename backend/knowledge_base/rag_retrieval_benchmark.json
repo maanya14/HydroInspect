@@ -1,0 +1,30 @@
+{
+  "dataset_name": "HydroInspect TC Retrieval Benchmark",
+  "version": "1.0",
+  "unavailable_cases": [
+    {
+      "id": "TC-09",
+      "reason": "The supplied materials do not include this case's query or expected retrieval labels."
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-10",
+      "query": "What parameters should be monitored to assess seepage through a concrete dam?",
+      "expected_retrieval": "Seepage rate, water characteristics and relevant monitoring guidance.",
+      "relevant_section_ids": ["CWC-INST-SEC-4.1"]
+    },
+    {
+      "id": "TC-11",
+      "query": "What are the inspection requirements for drainage galleries in large dams?",
+      "expected_retrieval": "Drain blockage, uplift pressure and drainage inspection guidance.",
+      "relevant_section_ids": ["CWC-INST-SEC-4.1"]
+    },
+    {
+      "id": "TC-14",
+      "query": "What inspections should be carried out on a concrete dam before the monsoon season?",
+      "expected_retrieval": "Pre-monsoon inspection checklist and maintenance requirements.",
+      "relevant_section_ids": ["CWC-2017-SEC-6.1"]
+    }
+  ]
+}

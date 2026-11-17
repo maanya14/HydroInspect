@@ -228,6 +228,48 @@ export interface RAGResponse {
   disclaimer: string;
 }
 
+export interface RAGEvaluationResponse {
+  dataset_name: string;
+  dataset_version: string;
+  sample_count: number;
+  retrieval_top_k: number;
+  knowledge_base_sections: number;
+  knowledge_base_chunks: number;
+  metrics: {
+    groundedness: number | null;
+    citation_accuracy: number;
+    unsupported_claim_rate: number | null;
+    retrieval_recall: number;
+  };
+  methodology: {
+    groundedness: string;
+    citation_accuracy: string;
+    unsupported_claim_rate: string;
+    retrieval_recall: string;
+  };
+  retrieval_benchmark: {
+    dataset_name: string;
+    dataset_version: string;
+    case_count: number;
+    case_ids: string[];
+    unavailable_cases: Array<{ id: string; reason: string }>;
+    top_k: number;
+    relevance_unit: string;
+    metrics: {
+      precision_at_5: number;
+      recall_at_5: number;
+      mrr: number;
+      citation_accuracy: number;
+    };
+    methodology: {
+      precision_at_5: string;
+      recall_at_5: string;
+      mrr: string;
+      citation_accuracy: string;
+    };
+  };
+}
+
 export interface ToolAuditItem {
   timestamp: string;
   tool_name: string;
