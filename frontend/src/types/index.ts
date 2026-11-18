@@ -253,6 +253,7 @@ export interface RAGEvaluationResponse {
     case_count: number;
     case_ids: string[];
     unavailable_cases: Array<{ id: string; reason: string }>;
+    case_notes: Array<{ id: string; note: string }>;
     top_k: number;
     relevance_unit: string;
     metrics: {
@@ -267,6 +268,34 @@ export interface RAGEvaluationResponse {
       mrr: string;
       citation_accuracy: string;
     };
+  };
+  retrieval_variant_benchmark: {
+    dataset_name: string;
+    dataset_version: string;
+    case_count: number;
+    case_ids: string[];
+    unavailable_cases: Array<{ id: string; reason: string }>;
+    case_notes: Array<{ id: string; note: string }>;
+    top_k: number;
+    latency_repeats_per_query: number;
+    production_default: string;
+    best_observed_variant: string;
+    relevance_unit: string;
+    latency_methodology: string;
+    citation_methodology: string;
+    selection_methodology: string;
+    variants: Array<{
+      id: string;
+      name: string;
+      fusion: string;
+      metrics: {
+        precision_at_5: number;
+        recall_at_5: number;
+        mrr: number;
+        citation_accuracy: number;
+        retrieval_latency_ms: number;
+      };
+    }>;
   };
 }
 

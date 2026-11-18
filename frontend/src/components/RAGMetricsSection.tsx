@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, BookOpenCheck, RefreshCw } from 'lucide-react';
+import { BookOpenCheck, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
 import { RAGEvaluationResponse } from '../types';
 
@@ -34,6 +34,12 @@ const formatRetrievalMetric = (
   value: number,
 ) => key === 'mrr' ? value.toFixed(3) : formatPercent(value);
 
+const formatVariantMetric = (key: string, value: number) => {
+  if (key === 'mrr') return value.toFixed(3);
+  if (key === 'retrieval_latency_ms') return `${value.toFixed(2)} ms`;
+  return formatPercent(value);
+};
+
 export const RAGMetricsSection: React.FC = () => {
   const [evaluation, setEvaluation] = useState<RAGEvaluationResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +59,7 @@ export const RAGMetricsSection: React.FC = () => {
         <div>
           <h3 className="text-sm font-bold text-slate-900">F. RAG Metrics</h3>
           <p className="text-[11px] text-slate-500 mt-1">
-            Curated dam-safety questions evaluated against labeled relevant guideline sections.
+            Retrieval and answer quality summary.
           </p>
         </div>
       </div>
@@ -76,28 +82,12 @@ export const RAGMetricsSection: React.FC = () => {
                 <p className="text-lg font-bold text-slate-900 mt-1">
                   {formatPercent(evaluation.metrics[key])}
                 </p>
-                <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                  {evaluation.methodology[key]}
-                </p>
               </div>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
-            <span>
-              {evaluation.dataset_name} v{evaluation.dataset_version}
-              {' · '}{evaluation.sample_count} queries
-              {' · '}Recall@{evaluation.retrieval_top_k}
-              {' · '}{evaluation.knowledge_base_sections} sections
-              {' · '}{evaluation.knowledge_base_chunks} indexed chunks
-            </span>
-          </div>
           <div className="space-y-3 border-t border-slate-100 pt-4">
             <div>
-              <h4 className="text-xs font-bold text-slate-800">TC Retrieval Benchmark · Current index</h4>
-              <p className="text-[10px] text-slate-500 mt-1">
-                {evaluation.retrieval_benchmark.dataset_name} v{evaluation.retrieval_benchmark.dataset_version}
-                {' · '}{evaluation.retrieval_benchmark.case_ids.join(', ')}
-              </p>
+              <h4 className="text-xs font-bold text-slate-800">Retrieval Metrics</h4>
             </div>
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
               {RETRIEVAL_METRICS.map(({ key, label }) => (
@@ -106,22 +96,48 @@ export const RAGMetricsSection: React.FC = () => {
                   <p className="text-lg font-bold text-slate-900 mt-1">
                     {formatRetrievalMetric(key, evaluation.retrieval_benchmark.metrics[key])}
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                    {evaluation.retrieval_benchmark.methodology[key]}
-                  </p>
                 </div>
               ))}
             </div>
-            {evaluation.retrieval_benchmark.unavailable_cases.map((testCase) => (
-              <p key={testCase.id} className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
-                {testCase.id} excluded: {testCase.reason}
-              </p>
-            ))}
+            <div className="space-y-2 border-t border-slate-100 pt-4">
+              <div>
+                <h4 className="text-xs font-bold text-slate-800">Retriever Comparison</h4>
+              </div>
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
+                <table className="min-w-full text-left text-[10px]">
+                  <thead className="bg-slate-50 text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2 font-semibold">Variant</th>
+                      <th className="px-3 py-2 font-semibold">Fusion</th>
+                      <th className="px-3 py-2 font-semibold">P@5</th>
+                      <th className="px-3 py-2 font-semibold">Recall@5</th>
+                      <th className="px-3 py-2 font-semibold">MRR</th>
+                      <th className="px-3 py-2 font-semibold">Citation</th>
+                      <th className="px-3 py-2 font-semibold">Latency</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {evaluation.retrieval_variant_benchmark.variants.map((variant) => (
+                      <tr key={variant.id} className="text-slate-700">
+                        <td className="px-3 py-2 font-semibold">
+                          {variant.id} · {variant.name}
+                          {variant.id === evaluation.retrieval_variant_benchmark.production_default && (
+                            <span className="ml-1 text-sky-700">(current)</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">{variant.fusion}</td>
+                        <td className="px-3 py-2">{formatVariantMetric('precision_at_5', variant.metrics.precision_at_5)}</td>
+                        <td className="px-3 py-2">{formatVariantMetric('recall_at_5', variant.metrics.recall_at_5)}</td>
+                        <td className="px-3 py-2">{formatVariantMetric('mrr', variant.metrics.mrr)}</td>
+                        <td className="px-3 py-2">{formatVariantMetric('citation_accuracy', variant.metrics.citation_accuracy)}</td>
+                        <td className="px-3 py-2">{formatVariantMetric('retrieval_latency_ms', variant.metrics.retrieval_latency_ms)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-            Groundedness is a transparent lexical-overlap proxy, not semantic entailment. Treat these benchmark scores as a screening measure, not a substitute for expert review.
-          </p>
         </>
       )}
     </section>

@@ -3,8 +3,18 @@
   "version": "1.0",
   "unavailable_cases": [
     {
+      "id": "TC-08",
+      "reason": "The supplied materials do not include this case's query or expected retrieval labels."
+    },
+    {
       "id": "TC-09",
       "reason": "The supplied materials do not include this case's query or expected retrieval labels."
+    }
+  ],
+  "case_notes": [
+    {
+      "id": "TC-14",
+      "note": "The expected retrieval mentions maintenance requirements, but the supplied relevance labels identify only CWC-2017-SEC-6.1; interpret this case's section-level citation score with that limitation."
     }
   ],
   "cases": [

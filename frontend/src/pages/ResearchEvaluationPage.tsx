@@ -188,8 +188,6 @@ export const ResearchEvaluationPage: React.FC = () => {
 
       <DetectionBenchmarkSection />
 
-      <RAGMetricsSection />
-
       {/* 4. DamSegment Curriculum Benchmark */}
       {curriculumData?.models?.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
@@ -261,6 +259,8 @@ export const ResearchEvaluationPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <RAGMetricsSection />
     </div>
   );
 };

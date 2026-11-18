@@ -27,7 +27,7 @@ graph TD
         CV[Multi-Stage CV Engine<br/>PyTorch / MobileNet / ResNet / HybridCrackTrNet]
         Geom[Morphological Defect Quantifier]
         Reg[SIFT/ORB Registration Engine]
-        RAG[Hybrid Sparse TF-IDF RAG]
+        RAG[Hybrid Sparse TF-IDF + BM25 RAG]
         Agent[ReAct Copilot: 8 Deterministic Tools]
         PDF[ReportLab 4.5.1 PDF Compiler]
     end
@@ -81,11 +81,11 @@ graph TD
   - CWC Guidelines for Preparing O&M Manuals for Dams
   - CWC Guidelines for Instrumentation of Large Dams
   - DRIP Structural Safety Manual
-- **Hybrid Search:** Combines sparse TF-IDF cosine similarity with IDF-weighted lexical overlap (55:45), optional defect/component metadata boosts, and thresholded top-K retrieval. No dense embeddings or vector database are used.
-- **Persistent Index:** Paragraph/sentence-aware chunks retain section and original-page metadata. The fitted TF-IDF vectorizer, vocabulary, IDF weights, chunk metadata, and SciPy sparse matrix are persisted locally and invalidated when the source JSON or index configuration changes.
+- **Hybrid Search:** Production retrieval retains the existing 55:45 TF-IDF cosine/IDF-weighted overlap configuration. BM25 is an additional persisted signal, and the Research & Benchmark page compares E1 (existing), E2 (BM25), E3 (TF-IDF + BM25), and E4 (40:35:25 fusion). The experiment does not automatically change the production default. No dense embeddings or vector database are used.
+- **Persistent Index:** Paragraph/sentence-aware chunks retain section and original-page metadata. The fitted TF-IDF vectorizer, vocabulary, IDF weights, chunk metadata, SciPy sparse matrix, and BM25 index are persisted locally and invalidated when the source JSON or index configuration changes.
 - **Preserved Citations:** Every retrieved answer provides Document Title, Issuing Authority, Section ID, Section Name, and Page Number.
 - **Abstention Policy:** Strictly refuses to fabricate when authoritative evidence is missing.
-- **RAG Evaluation:** The Research & Benchmark page reports groundedness, citation accuracy, unsupported claim rate, and retrieval recall, plus Precision@5, Recall@5, MRR, and citation accuracy for supplied TC labels. Groundedness is a lexical-overlap proxy and is not semantic entailment.
+- **RAG Evaluation:** The Research & Benchmark page reports groundedness, citation accuracy, unsupported claim rate, and retrieval recall; compares E1–E4 by Precision@5, Recall@5, MRR, citation accuracy, and retrieval latency; and marks test cases without supplied labels unavailable. Groundedness is a lexical-overlap proxy and is not semantic entailment.
 
 ### Pillar 4: Agentic Inspection Copilot
 - Coordinates 8 explicit, deterministic tools:

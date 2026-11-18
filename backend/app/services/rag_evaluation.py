@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 from statistics import mean
+from time import perf_counter
 from typing import Any, Dict, List, Optional, Sequence, Set
 
 
@@ -19,6 +20,13 @@ _STOP_WORDS = {
     "with",
 }
 _GROUNDING_TOKEN_COVERAGE_THRESHOLD = 0.5
+_VARIANT_LATENCY_REPEATS = 20
+_RETRIEVAL_VARIANTS = (
+    {"id": "E1", "name": "TF-IDF + IDF overlap", "fusion": "Existing 55:45 scoring"},
+    {"id": "E2", "name": "BM25 only", "fusion": "Query-wise min-max normalized BM25"},
+    {"id": "E3", "name": "TF-IDF + BM25", "fusion": "50:50 normalized cosine/BM25"},
+    {"id": "E4", "name": "TF-IDF + BM25 + IDF overlap", "fusion": "40:35:25 normalized fusion"},
+)
 
 
 def _tokens(text: str) -> Set[str]:
@@ -137,6 +145,7 @@ def evaluate_rag(
             "retrieval_recall": round(mean(retrieval_recalls), 4),
         },
         "retrieval_benchmark": evaluate_retrieval_benchmark(rag_service),
+        "retrieval_variant_benchmark": evaluate_retrieval_variants(rag_service),
         "methodology": {
             "groundedness": (
                 "Fraction of answer claims with at least 50% non-stopword token overlap "
@@ -153,6 +162,127 @@ def evaluate_rag(
                 f"Macro-average recall of human-labeled relevant sections in the top {top_k} results."
             ),
         },
+    }
+
+
+def evaluate_retrieval_variants(
+    rag_service: Any,
+    top_k: int = 5,
+    latency_repeats: int = _VARIANT_LATENCY_REPEATS,
+) -> Dict[str, Any]:
+    """Compare E1-E4 on identical relevance labels and time retrieval only."""
+    with _RETRIEVAL_DATASET_PATH.open("r", encoding="utf-8") as dataset_file:
+        dataset = json.load(dataset_file)
+    cases = dataset["cases"]
+    if not cases:
+        raise ValueError("The retrieval benchmark must contain at least one labeled case.")
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1.")
+    if latency_repeats < 1:
+        raise ValueError("latency_repeats must be at least 1.")
+
+    variant_results = []
+    for variant in _RETRIEVAL_VARIANTS:
+        precisions = []
+        recalls = []
+        reciprocal_ranks = []
+        citation_accuracies = []
+        query_latencies = []
+
+        for case in cases:
+            relevant_ids = set(case["relevant_section_ids"])
+            if not relevant_ids:
+                raise ValueError(f"Benchmark case {case['id']!r} has no relevant section labels.")
+
+            retrieved = []
+            sample_latencies = []
+            rag_service.search(
+                case["query"],
+                top_k=top_k,
+                retrieval_mode=variant["id"],
+            )
+            for _ in range(latency_repeats):
+                start = perf_counter()
+                retrieved = rag_service.search(
+                    case["query"],
+                    top_k=top_k,
+                    retrieval_mode=variant["id"],
+                )
+                sample_latencies.append((perf_counter() - start) * 1000)
+
+            ranked_section_ids = []
+            seen_sections = set()
+            for result in retrieved:
+                section_id = result.get("section_id")
+                if section_id is not None and section_id not in seen_sections:
+                    ranked_section_ids.append(section_id)
+                    seen_sections.add(section_id)
+
+            hits = len(relevant_ids & set(ranked_section_ids[:top_k]))
+            precisions.append(hits / top_k)
+            recalls.append(hits / len(relevant_ids))
+            reciprocal_ranks.append(next(
+                (
+                    1.0 / rank
+                    for rank, section_id in enumerate(ranked_section_ids[:top_k], start=1)
+                    if section_id in relevant_ids
+                ),
+                0.0,
+            ))
+
+            citations = [item.get("section_id") for item in retrieved[:2]]
+            citation_accuracies.append(
+                sum(section_id in relevant_ids for section_id in citations) / len(citations)
+                if citations else 0.0
+            )
+            query_latencies.append(mean(sample_latencies))
+
+        variant_results.append({
+            **variant,
+            "metrics": {
+                "precision_at_5": round(mean(precisions), 4),
+                "recall_at_5": round(mean(recalls), 4),
+                "mrr": round(mean(reciprocal_ranks), 4),
+                "citation_accuracy": round(mean(citation_accuracies), 4),
+                "retrieval_latency_ms": round(mean(query_latencies), 3),
+            },
+        })
+
+    best_variant = max(
+        variant_results,
+        key=lambda item: (
+            item["metrics"]["mrr"],
+            item["metrics"]["recall_at_5"],
+            item["metrics"]["citation_accuracy"],
+            item["metrics"]["precision_at_5"],
+            -item["metrics"]["retrieval_latency_ms"],
+        ),
+    )
+    return {
+        "dataset_name": dataset["dataset_name"],
+        "dataset_version": dataset["version"],
+        "case_count": len(cases),
+        "case_ids": [case["id"] for case in cases],
+        "unavailable_cases": dataset.get("unavailable_cases", []),
+        "case_notes": dataset.get("case_notes", []),
+        "top_k": top_k,
+        "latency_repeats_per_query": latency_repeats,
+        "production_default": "E1",
+        "best_observed_variant": best_variant["id"],
+        "relevance_unit": "unique section_id",
+        "latency_methodology": (
+            "Mean elapsed time for one search call after index loading; reported as the "
+            "macro-average across labeled queries and repeated searches."
+        ),
+        "citation_methodology": (
+            "Fraction of the top two retrieved chunks whose section IDs are labeled relevant; "
+            "these chunks supply the corresponding original-page citations."
+        ),
+        "selection_methodology": (
+            "Best observed variant is ranked by MRR, then Recall@5, citation accuracy, "
+            "Precision@5, and lower retrieval latency. This does not change the production default."
+        ),
+        "variants": variant_results,
     }
 
 
@@ -219,6 +349,7 @@ def evaluate_retrieval_benchmark(
         "case_count": len(cases),
         "case_ids": [case["id"] for case in cases],
         "unavailable_cases": dataset.get("unavailable_cases", []),
+        "case_notes": dataset.get("case_notes", []),
         "top_k": top_k,
         "relevance_unit": "unique section_id",
         "metrics": {

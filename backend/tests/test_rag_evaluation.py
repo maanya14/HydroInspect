@@ -37,7 +37,7 @@ class FakeRAGService:
             },
         }
 
-    def search(self, query, top_k):
+    def search(self, query, top_k, retrieval_mode="E1"):
         result = self.results.get(query)
         return result["retrieved"][:top_k] if result else []
 
@@ -64,6 +64,12 @@ class RAGEvaluationTests(unittest.TestCase):
         self.assertEqual(result["metrics"]["groundedness"], 0.6667)
         self.assertEqual(result["metrics"]["unsupported_claim_rate"], 0.3333)
         self.assertEqual(result["sample_count"], 2)
+        self.assertEqual(result["retrieval_variant_benchmark"]["production_default"], "E1")
+        self.assertEqual(
+            [variant["id"] for variant in result["retrieval_variant_benchmark"]["variants"]],
+            ["E1", "E2", "E3", "E4"],
+        )
+        self.assertEqual(result["retrieval_variant_benchmark"]["case_count"], 3)
 
     def test_empty_evaluation_set_is_rejected(self):
         with self.assertRaises(ValueError):

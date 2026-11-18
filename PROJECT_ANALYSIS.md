@@ -20,7 +20,7 @@ Concrete dams and hydropower civil assets undergo continuous physical distress f
 **HydroInspect** addresses these challenges by developing an integrated, research-oriented, production-grade infrastructure inspection and decision-support web platform. The platform is built upon four foundational pillars:
 - **Pillar 1: Multi-Stage Computer Vision & Geometry Pipeline:** Defect classification, bounding-box localization, semantic/instance segmentation, and physical/pixel defect quantification.
 - **Pillar 2: Longitudinal Inspection Intelligence & Registration Engine:** Persistent asset-component tracking, robust feature-matching (ORB/SIFT/Homography) for repeat inspections, visual change indicator maps, and confidence-gated alignment warnings.
-- **Pillar 3: Domain-Grounded Retrieval-Augmented Generation (RAG):** Hybrid sparse TF-IDF cosine and IDF-weighted lexical retrieval over the CWC/DRIP JSON knowledge base, with persistent indexing, original-page citations, and strict abstention rules.
+- **Pillar 3: Domain-Grounded Retrieval-Augmented Generation (RAG):** Persistent sparse TF-IDF, BM25, and IDF-weighted lexical retrieval over the CWC/DRIP JSON knowledge base, with original-page citations, measured E1-E4 comparisons, and strict abstention rules.
 - **Pillar 4: Agentic Inspection Copilot:** Deterministic tool orchestration (`detect_defects`, `segment_defect`, `measure_defect`, `get_inspection_history`, `compare_inspections`, `search_guidelines`, `get_component_details`, `generate_report`) executing transparent, audited workflows.
 
 > [!IMPORTANT]
@@ -67,7 +67,7 @@ flowchart TD
         S2[Persistent Relational Inspection Database<br/>Asset -> Component -> Inspection -> Defects]
         S3[Feature Alignment & Registration Engine<br/>ORB/SIFT + Homography + Mask Diff + Uncertainty Flag]
         S4[Morphological Geometric Quantification<br/>Skeletonization + Pixel Area + Calibrated Metric Conversion]
-        S5[Domain RAG Knowledge Base<br/>CWC & DRIP JSON + Persisted Sparse TF-IDF + Page Citations]
+        S5[Domain RAG Knowledge Base<br/>CWC & DRIP JSON + Persisted TF-IDF/BM25 + Page Citations]
         S6[Agentic Inspection Copilot<br/>Deterministic Tools + Transparent Audit Trail]
         S7[Rigorous Dataset Stratification & Domain Adaptation<br/>Curriculum Benchmarks + No Image-Leak Splits]
     end
@@ -188,7 +188,7 @@ graph TD
         CV_Engine[Computer Vision Service<br/>Torch / OpenCV / YOLO / Hybrid Segmentation]
         Geom_Engine[Defect Morphometrics & Calibration Engine]
         Align_Engine[SIFT/ORB Registration & Change Tracker]
-        RAG_Engine[RAG Pipeline: 55:45 Sparse TF-IDF + IDF Lexical Scoring]
+        RAG_Engine[RAG Pipeline: TF-IDF + BM25 + IDF Lexical Scoring]
         Agent_Engine[Agentic Tool Orchestrator & Audit Logger]
         Report_Engine[ReportLab PDF Generation Service]
     end
@@ -220,7 +220,7 @@ graph TD
 - **Backend:** FastAPI (async, OpenAPI documentation, Pydantic v2 data models), Uvicorn.
 - **Computer Vision & Scientific Computing:** PyTorch 2.12.1, Torchvision, OpenCV 4.13, Albumentations, NumPy, SciPy, Scikit-learn.
 - **Database & Storage:** SQLAlchemy 2.0 ORM, SQLite (local development) / PostgreSQL ready, Local file storage for inspection imagery, masks, and generated reports.
-- **RAG & Knowledge Base:** Section-bounded paragraph/sentence chunking of the CWC/DRIP JSON knowledge base; persisted scikit-learn TF-IDF vectorizer, vocabulary, IDF weights, and SciPy sparse matrix; 55:45 cosine/IDF-overlap scoring with original-page citations.
+- **RAG & Knowledge Base:** Section-bounded paragraph/sentence chunking of the CWC/DRIP JSON knowledge base; persisted scikit-learn TF-IDF vectorizer, vocabulary, IDF weights, SciPy sparse matrix, and BM25 index; current 55:45 cosine/IDF-overlap production scoring with original-page citations and an E1-E4 benchmark.
 - **Agentic AI:** Deterministic tool-orchestration engine with 8 explicit tools, execution state tracking, and auditable JSON trace logging.
 - **Reporting:** ReportLab 4.5.1 for automated engineering PDF reports.
 
@@ -306,7 +306,7 @@ gantt
 - **Phase 4: RAG Knowledge Base**
   - Curated CWC and DRIP dam inspection documents and guidelines.
   - Paragraph/sentence-aware chunking with section, document, authority, original-page, and tag metadata.
-  - Versioned local sparse TF-IDF index with source-hash invalidation and 55:45 cosine/IDF-weighted lexical retrieval.
+  - Versioned local TF-IDF/BM25 indexes with source-hash invalidation, existing 55:45 cosine/IDF-weighted lexical production retrieval, and E1-E4 comparison.
 - **Phase 5: Agentic Inspection Copilot**
   - Implementation of 8 deterministic tools.
   - ReAct orchestrator capable of synthesizing visual detections, historical comparisons, and technical guidelines into structured decision support.
